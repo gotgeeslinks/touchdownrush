@@ -541,7 +541,7 @@ function oppRating(st,t){if(st==='HS')return Math.round(rand(42,62)+career.year*
 function newSeason(){
  const st=career.stage;
  if(career.roleStage!==st){career.role=0;career.trust=0;career.roleStage=st;}
- career.seniorBump=false;career.nextEv=2+Math.round(Math.random());career.seasonBest=null;career.roleStart=null;
+ career.seniorBump=false;career.seasonEnded=false;career.nextEv=2+Math.round(Math.random());career.seasonBest=null;career.roleStart=null;
  if(st==='HS'&&career.year>=4&&career.role<2){career.role=2;career.trust=Math.max(career.trust||0,25);career.seniorBump=true;}
  career.season=blankStats();career.record={w:0,l:0};career.week=0;career.inPost=false;career.postRound=0;career.postList=[];career.postOpps=[];career.seasonChamp=null;
  career.attrStart=Object.assign({},career.attrs);
@@ -616,7 +616,21 @@ function signedIn(c,msg,pushIt){
  lsSet(userKey(),{career:{v:2,slots},settings});if(pushIt)pushNow();
  toast(msg);showTitle();
 }
-function continueCareer(k){if(slots[k]&&slots[k].retired)return showLegacy(k);career=slots[k];ensureRole(career);activePos=k;if(!career)return;setFieldColors(career.team.color,career.team.color,career.team.short.toUpperCase(),'RUSH');showHub();}
+function repairCareer(c){
+ // fixes saves left between games, e.g. the app closed before the season-end screen
+ if(!c.schedule||!c.schedule.length)newSeason();
+ if(c.inPost){
+  if(c.postRound>=c.postList.length)return 'seasonEnd';
+  if(!c.postOpps||!c.postOpps[c.postRound])c.postOpps=c.postList.map((_,i)=>postOpp(i));
+ } else if(c.week>=c.schedule.length){
+  const pl=postFor();
+  if(pl.length&&!c.postDone){c.inPost=true;c.postRound=0;c.postList=pl;c.postOpps=pl.map((_,i)=>postOpp(i));}
+  else return 'seasonEnd';
+ }
+ return null;
+}
+function continueCareer(k){if(slots[k]&&slots[k].retired)return showLegacy(k);career=slots[k];ensureRole(career);
+ try{if(repairCareer(career)==='seasonEnd'){save();return seasonEnd();}}catch(e){console.error(e);}activePos=k;if(!career)return;setFieldColors(career.team.color,career.team.color,career.team.short.toUpperCase(),'RUSH');showHub();}
 let cr={pos:'QB',hs:0};
 let pvCanvas=null,pv=null;
 function crSet(k,v){if($('cName')){cr.name=$('cName').value;cr.num=$('cNum').value;}if(k.startsWith('look.')){cr.look[k.slice(5)]=v;}else cr[k]=v;const sc=$('create').scrollTop;showCreate();$('create').scrollTop=sc;}
@@ -680,6 +694,7 @@ function startCareer(){
 }
 function showHub(){
  inGame=false;$('hud').classList.remove('show');
+ if(career&&!nextOpp()){if(repairCareer(career)==='seasonEnd'){save();return seasonEnd();}}
  const sb=pendingStory();if(sb)return showStory(sb);
  const c=career,o=nextOpp(),lg=c.lastGame;
  $('hub').innerHTML=`
@@ -991,6 +1006,7 @@ function simGame(){
  finishGame(win?hi:lo,win?lo:hi,simStats(),opp,true);
 }
 function seasonEnd(){
+ if(career.seasonEnded)return afterSeason();career.seasonEnded=true;
  const c=career,s=c.season,st=c.stage,fpg=s.gp?fantasy(s)/s.gp:0,aw=[];
  if(st==='HS'){if(fpg>=24)aw.push('State Player of the Year');else if(fpg>=17)aw.push('All-State');}
  else if(st==='COL'){if(fpg>=26)aw.push('Golden Helmet Trophy');if(fpg>=21)aw.push('All-American');else if(fpg>=16)aw.push('All-Conference');}
