@@ -697,12 +697,12 @@ function showHub(){
  ${c.stage==='PRO'?`<button class="btn red small" onclick="confirmRetire()">Retire</button>`:''}`;
  showScreen('hub');
 }
-function costFor(v){return v<70?1:v<80?2:v<90?3:4;}
+function costFor(v){return v<60?1:Math.floor(v/10)-4;}
 function showTrain(){
  const c=career;
  $('train').innerHTML=`<h2>TRAINING</h2><div class="card" style="text-align:center"><div class="mt">Skill Points</div><div class="big gold">${c.sp}</div><div class="mt">Overall <b>${ovr()}</b> · Earn points by playing well</div></div>
  <div class="card">${POS_ATTRS[c.pos].map(k=>{const v=c.attrs[k],cost=costFor(v);return `<div class="attr"><div class="an">${ATTR_NAMES[k]}</div><div class="bar"><i style="width:${v}%"></i></div><div class="av">${v}</div><button class="plus" ${c.sp<cost||v>=99?'disabled':''} onclick="trainUp('${k}')">+1 · ${cost}</button></div>`;}).join('')}
- <div class="mt" style="margin-top:8px">Cost goes up as a skill gets higher (1 / 2 / 3 / 4 points).</div></div>
+ <div class="mt" style="margin-top:8px">Cost per +1: under 60 = 1 point · 60s = 2 · 70s = 3 · 80s = 4 · 90s = 5</div></div>
  <button class="btn" onclick="showHub()">Done</button>`;
  showScreen('train');
 }
