@@ -106,6 +106,10 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 #acct a{color:#ffd166;font-weight:800;cursor:pointer;text-decoration:underline}
 #cfm .card{text-align:center;max-width:380px;background:rgba(12,20,38,.98)}
 #cfm{z-index:50;position:fixed}
+.pcTabs{display:flex;gap:6px;overflow-x:auto;max-width:820px;margin:0 auto 8px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.pcTab{flex:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:8px 12px;font:800 13px system-ui,sans-serif;cursor:pointer}
+.pcTab.on{background:#ffb52e;border-color:#ffb52e;color:#2a1200}
+.you{background:#ffd166;color:#2a1200;border-radius:5px;padding:1px 5px;font-size:9px;letter-spacing:1px}
 .slot{display:flex;align-items:center;gap:12px}
 .slot .pb{width:54px;height:54px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:18px;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.25);flex:none}
 .slot .pb.has{border-style:solid;border-color:rgba(255,255,255,.5)}
@@ -267,50 +271,80 @@ const POS_INFO={QB:['Quarterback','Read the field and sling it. Tap a receiver t
 
 const ROUTES={
  go:s=>[[0,45]],
+ fade:s=>[[s*3,42]],
  slant:s=>[[0,3],[-s*9,12],[-s*20,24]],
  post:s=>[[0,11],[-s*10,30],[-s*15,45]],
  corner:s=>[[0,11],[s*9,26],[s*11,40]],
+ postcorner:s=>[[0,10],[-s*4,16],[s*8,34],[s*10,42]],
  curl:s=>[[0,13],[-s*1,11]],
+ hitch:s=>[[0,5],[0,4]],
+ stick:s=>[[0,6],[-s*1,5]],
  out:s=>[[0,8],[s*13,8]],
+ quickout:s=>[[0,4],[s*7,4]],
+ deepout:s=>[[0,15],[s*12,15]],
+ comeback:s=>[[0,16],[s*3,13]],
+ sail:s=>[[0,10],[s*12,24]],
  dig:s=>[[0,12],[-s*30,12]],
  cross:s=>[[0,5],[-s*35,8]],
+ deepcross:s=>[[0,9],[-s*32,20]],
  drag:s=>[[0,2],[-s*30,4]],
  seam:s=>[[0,42]],
+ bubble:s=>[[s*4,-1],[s*7,0]],
  flat:s=>[[s*6,1],[s*14,3]],
+ swing:s=>[[s*6,-1],[s*12,1]],
  wheel:s=>[[s*7,0],[s*12,8],[s*13,42]],
  screen:s=>[[s*5,-2],[s*7,-2.5]],
  check:s=>[[s*3,3],[s*4,6]]
 };
-const ROUTE_DELAY={check:0.9,screen:0.45,wheel:0.15};
-const PLAYS={
- QB:[
-  {name:'Quick Slants',type:'pass',desc:'Fast inside breaks. Get it out quick.',routes:{WR1:'slant',WR2:'slant',WR3:'out',TE:'curl',RB:'flat'}},
-  {name:'Four Verticals',type:'pass',desc:'Everybody goes deep. Big play or bust.',routes:{WR1:'go',WR2:'go',WR3:'seam',TE:'seam',RB:'check'}},
-  {name:'Mesh',type:'pass',desc:'Crossing routes underneath the defense.',routes:{WR1:'dig',WR2:'cross',WR3:'drag',TE:'curl',RB:'flat'}},
-  {name:'Play Action Shot',type:'pass',pa:true,desc:'Fake the run, then hit a deep post.',routes:{WR1:'post',WR2:'corner',WR3:'curl',TE:'drag',RB:'block'}},
-  {name:'Inside Zone',type:'run',carrier:'RB',path:[[1.5,-1],[2,4]],desc:'Hand it off to your running back.'},
-  {name:'QB Keeper',type:'run',carrier:'QB',path:[[-4,-2],[-7,3]],desc:'Keep it and run it yourself!'}
- ],
- RB:[
-  {name:'Inside Zone',type:'run',carrier:'RB',path:[[1.5,-1],[2,4]],desc:'Downhill run between the tackles.'},
-  {name:'Outside Toss',type:'run',carrier:'RB',handT:0.35,path:[[8,-4],[13,1]],desc:'Get the pitch and race the edge.'},
-  {name:'Counter',type:'run',carrier:'RB',handT:0.6,path:[[-1.5,-6],[-4,-1.5],[-4,5]],desc:'Step one way, cut back the other.'},
-  {name:'RB Screen',type:'pass',screen:true,desc:'Linemen release to block for you.',routes:{WR1:'go',WR2:'go',WR3:'curl',TE:'block',RB:'screen'}},
-  {name:'Wheel Route',type:'pass',desc:'Swing out, then turn it up the sideline.',routes:{WR1:'post',WR2:'curl',WR3:'drag',TE:'seam',RB:'wheel'}}
- ],
- WR:[
-  {name:'Slant',type:'pass',desc:'Quick break inside. Catch it in traffic.',routes:{WR1:'slant',WR2:'curl',WR3:'out',TE:'seam',RB:'flat'}},
-  {name:'Go Route',type:'pass',desc:'Pure speed. Beat your man deep.',routes:{WR1:'go',WR2:'curl',WR3:'drag',TE:'curl',RB:'check'}},
-  {name:'Post',type:'pass',desc:'Up the field, then break for the middle.',routes:{WR1:'post',WR2:'out',WR3:'curl',TE:'drag',RB:'flat'}},
-  {name:'Curl',type:'pass',desc:'Sell deep, stop and come back.',routes:{WR1:'curl',WR2:'go',WR3:'seam',TE:'flat',RB:'check'}},
-  {name:'Out',type:'pass',desc:'Break to the sideline for the catch.',routes:{WR1:'out',WR2:'slant',WR3:'go',TE:'curl',RB:'flat'}},
-  {name:'End Around',type:'run',carrier:'WR1',handT:1.05,path:[[-8,-3.5],[3,-4],[12,-1],[14,6]],desc:'Take the handoff on a sweep.'}
- ]
-};
+const ROUTE_DELAY={check:0.9,screen:0.45,wheel:0.15,bubble:0};
+const CATS=[['quick','Quick Pass'],['medium','Medium Pass'],['long','Long Pass'],['inside','Inside Run'],['outside','Outside Run']];
+const PLAYBOOK=[
+ // QUICK PASS
+ {cat:'quick',name:'Quick Slants',type:'pass',desc:'Fast inside breaks. Get it out quick.',routes:{WR1:'slant',WR2:'slant',WR3:'quickout',TE:'stick',RB:'flat'}},
+ {cat:'quick',name:'All Hitches',type:'pass',desc:'Everyone stops at 5 yards and turns around.',routes:{WR1:'hitch',WR2:'hitch',WR3:'hitch',TE:'stick',RB:'flat'}},
+ {cat:'quick',name:'Bubble Screen',type:'pass',desc:'Slot gets it behind the line with blockers in front.',routes:{WR1:'go',WR2:'hitch',WR3:'bubble',TE:'stick',RB:'check'}},
+ {cat:'quick',name:'Stick',type:'pass',desc:'Tight end sits in the hole. Easy completion.',routes:{WR1:'quickout',WR2:'slant',WR3:'stick',TE:'flat',RB:'check'}},
+ {cat:'quick',name:'Quick Outs',type:'pass',desc:'Snap throws to the sideline.',routes:{WR1:'quickout',WR2:'quickout',WR3:'slant',TE:'stick',RB:'swing'}},
+ {cat:'quick',name:'Shallow Drag',type:'pass',desc:'Receivers cross underneath the linebackers.',routes:{WR1:'drag',WR2:'slant',WR3:'hitch',TE:'stick',RB:'flat'}},
+ {cat:'quick',name:'RB Screen',type:'pass',screen:true,desc:'Linemen release to block for the back.',routes:{WR1:'go',WR2:'go',WR3:'curl',TE:'block',RB:'screen'}},
+ // MEDIUM PASS
+ {cat:'medium',name:'Mesh',type:'pass',desc:'Crossing routes rub off defenders.',routes:{WR1:'dig',WR2:'cross',WR3:'drag',TE:'curl',RB:'flat'}},
+ {cat:'medium',name:'Curls',type:'pass',desc:'Sell deep, stop and come back.',routes:{WR1:'curl',WR2:'curl',WR3:'out',TE:'seam',RB:'flat'}},
+ {cat:'medium',name:'Dig Concept',type:'pass',desc:'Break across the middle at 12 yards.',routes:{WR1:'dig',WR2:'post',WR3:'drag',TE:'curl',RB:'check'}},
+ {cat:'medium',name:'Comebacks',type:'pass',desc:'Push deep, snap back to the sideline.',routes:{WR1:'comeback',WR2:'comeback',WR3:'dig',TE:'flat',RB:'check'}},
+ {cat:'medium',name:'Deep Outs',type:'pass',desc:'15-yard outs. Needs a strong arm.',routes:{WR1:'deepout',WR2:'deepout',WR3:'seam',TE:'curl',RB:'flat'}},
+ {cat:'medium',name:'Wheel Route',type:'pass',desc:'Back swings out, then turns it up the sideline.',routes:{WR1:'post',WR2:'curl',WR3:'drag',TE:'seam',RB:'wheel'}},
+ // LONG PASS
+ {cat:'long',name:'Four Verticals',type:'pass',desc:'Everybody goes deep. Big play or bust.',routes:{WR1:'go',WR2:'go',WR3:'seam',TE:'seam',RB:'check'}},
+ {cat:'long',name:'Play Action Shot',type:'pass',pa:true,desc:'Fake the run, then hit a deep post.',routes:{WR1:'post',WR2:'corner',WR3:'curl',TE:'drag',RB:'block'}},
+ {cat:'long',name:'Post-Corner',type:'pass',desc:'Fake inside, break to the corner.',routes:{WR1:'postcorner',WR2:'post',WR3:'seam',TE:'drag',RB:'block'}},
+ {cat:'long',name:'Deep Crossers',type:'pass',desc:'Long crossing routes across the field.',routes:{WR1:'deepcross',WR2:'go',WR3:'post',TE:'seam',RB:'check'}},
+ {cat:'long',name:'Fade Shots',type:'pass',desc:'Back-shoulder fades down the sideline.',routes:{WR1:'fade',WR2:'fade',WR3:'sail',TE:'drag',RB:'block'}},
+ {cat:'long',name:'PA Boot Sail',type:'pass',pa:true,desc:'Fake handoff, layered routes to the corner.',routes:{WR1:'go',WR2:'corner',WR3:'sail',TE:'drag',RB:'block'}},
+ // INSIDE RUN
+ {cat:'inside',name:'Inside Zone',type:'run',carrier:'RB',path:[[1.5,-1],[2,4]],desc:'Downhill run between the tackles.'},
+ {cat:'inside',name:'Power',type:'run',carrier:'RB',path:[[2.5,-1],[3,5]],desc:'Pulling guard leads the way.'},
+ {cat:'inside',name:'Dive',type:'run',carrier:'RB',handT:0.4,path:[[0.5,0],[0.5,6]],desc:'Quick hit straight up the middle.'},
+ {cat:'inside',name:'Counter',type:'run',carrier:'RB',handT:0.6,path:[[-1.5,-6],[-4,-1.5],[-4,5]],desc:'Step one way, cut back the other.'},
+ {cat:'inside',name:'Draw',type:'run',carrier:'RB',handT:1.0,path:[[0,-1],[0,6]],desc:'Looks like a pass, then hand it off.'},
+ {cat:'inside',name:'QB Sneak',type:'run',carrier:'QB',path:[[0,1],[0,5]],desc:'QB pushes straight ahead. Great on short yardage.'},
+ {cat:'inside',name:'QB Draw',type:'run',carrier:'QB',path:[[0,-2.5],[1,5]],desc:'QB drops back, then takes off up the middle.'},
+ {cat:'inside',name:'QB Power',type:'run',carrier:'QB',path:[[-2,-1],[-2.5,5]],desc:'QB follows his lead blocker inside.'},
+ // OUTSIDE RUN
+ {cat:'outside',name:'Outside Toss',type:'run',carrier:'RB',handT:0.35,path:[[8,-4],[13,1]],desc:'Get the pitch and race the edge.'},
+ {cat:'outside',name:'Stretch',type:'run',carrier:'RB',path:[[9,-2],[12,3]],desc:'Run wide and look for a cutback lane.'},
+ {cat:'outside',name:'Sweep Left',type:'run',carrier:'RB',handT:0.45,path:[[-10,-4],[-14,2]],desc:'Linemen pull to the left side.'},
+ {cat:'outside',name:'End Around',type:'run',carrier:'WR1',handT:1.05,path:[[-8,-3.5],[3,-4],[12,-1],[14,6]],desc:'Receiver takes the handoff on a sweep.'},
+ {cat:'outside',name:'QB Keeper',type:'run',carrier:'QB',path:[[-4,-2],[-7,3]],desc:'Fake the handoff, keep it and run left.'},
+ {cat:'outside',name:'QB Bootleg',type:'run',carrier:'QB',path:[[5,-3],[11,2]],desc:'QB rolls right and turns it up.'},
+ {cat:'outside',name:'QB Speed Option',type:'run',carrier:'QB',path:[[8,-2],[13,3]],desc:'QB races to the edge.'}
+];
+function playHasYou(p){const pos=career.pos;if(pos==='QB')return p.carrier==='QB';if(p.type==='run')return p.carrier===(pos==='WR'?'WR1':'RB');const r=p.routes[pos==='WR'?'WR1':'RB'];return !!r&&r!=='block';}
 
-/* ================= SETTINGS / SAVE ================= */
-let settings={drives:4,cam:'close',sound:true};
+let settings={drives:6,cam:'close',sound:true};
 try{const s=JSON.parse(localStorage.getItem(SET_KEY)||'null');if(s)settings=Object.assign(settings,s);}catch(e){}
+function fixSettings(){if(settings.gl!==2){settings.drives=settings.drives<=3?4:settings.drives<=4?6:8;settings.gl=2;}if(![4,6,8].includes(settings.drives))settings.drives=6;}
+fixSettings();
 function saveSettings(){try{localStorage.setItem(SET_KEY,JSON.stringify(settings));}catch(e){}save();}
 let career=null,slots={QB:null,RB:null,WR:null},activePos=null;
 /* ---- accounts: same username + PIN as Highway Rush, Reel Rush and Casino Rush ---- */
@@ -554,7 +588,7 @@ $('lform').addEventListener('submit',async e=>{
   user=res.name;pin=p;cloud=true;
   let c=res.career||null;
   if(res.tdNew){const loc=lsGet(userKey(user));if(loc&&loc.career)c=loc.career;else{const legacy=lsGet(SAVE);if(legacy&&legacy.pos){c=legacy;try{localStorage.removeItem(SAVE);}catch(e){}}}}
-  if(res.settings&&Object.keys(res.settings).length)settings=Object.assign(settings,res.settings);
+  if(res.settings&&Object.keys(res.settings).length){settings=Object.assign(settings,res.settings);if(res.settings.gl!==2)delete settings.gl;fixSettings();}
   return signedIn(c,res.new?'Account made! It works in all your Rush games.':'Welcome, '+user+'!',res.tdNew&&!!c);
  }
  if(res&&res.err==='wrong')return bad('Username taken / wrong PIN');
@@ -678,7 +712,7 @@ function showSettings(back){
  if(back)settingsBack=back;
  const opt=(k,v,l)=>`<div class="opt ${settings[k]===v?'sel':''}" onclick="settings.${k}=${JSON.stringify(v)};saveSettings();showSettings()"><b>${l}</b></div>`;
  $('settingsS').innerHTML=`<h2>SETTINGS</h2>
- <div class="card"><h3>Game Length (your drives per game)</h3><div class="opts">${opt('drives',3,'Quick · 3')}${opt('drives',4,'Normal · 4')}${opt('drives',6,'Long · 6')}</div></div>
+ <div class="card"><h3>Game Length (your drives per game)</h3><div class="opts">${opt('drives',4,'Quick · 4')}${opt('drives',6,'Normal · 6')}${opt('drives',8,'Long · 8')}</div></div>
  <div class="card"><h3>Camera</h3><div class="opts">${opt('cam','close','Close')}${opt('cam','far','Far')}</div></div>
  <div class="card"><h3>Sound</h3><div class="opts">${opt('sound',true,'On')}${opt('sound',false,'Off')}</div></div>
  <div class="card"><h3>Controls</h3><div class="mt" style="line-height:1.6">⌨️ WASD move · Shift sprint · Hold Space truck (slower) · Right click / C juke · Left click catch (time it!) · E call for ball · 1-5 throw · Space/Enter snap<br>📱 Left side: drag to move · Right side: Sprint, Truck, Juke, Catch, Call · Tap a number to throw<br>A panel in the corner always shows what to do.</div></div>
@@ -988,7 +1022,7 @@ function startGame(){
  $('abA').textContent=abbr(career.team);$('abA').style.background=career.team.color;$('abA').style.color=career.team.alt;
  $('abB').textContent=opp.abbr+(jv?' JV':'');$('abB').style.background=opp.color;$('abB').style.color=opp.alt;
  if(innerHeight>innerWidth)toast('Tip: turn your phone sideways for the best view 📱↔️',3500);
- if(!full){G.moments=makeMoments(roleName().includes('Backup')?4:3);G.drives=G.moments.length;G.mi=0;G.trust=0;return nextMoment();}
+ if(!full){G.moments=makeMoments(roleName().includes('Backup')?6:5);G.drives=G.moments.length;G.mi=0;G.trust=0;return nextMoment();}
  nextDrive();
 }
 function nextDrive(){
@@ -1007,16 +1041,17 @@ function downStr(){return `${ord(G.down)} & ${G.los+G.toGo>=100?'Goal':G.toGo}`;
 function updateScoreboard(){$('scA').textContent=G.you;$('scB').textContent=G.them;$('sbQ').textContent=`${quarter()} · ${ballOn()}`;$('sbDD').textContent=downStr();}
 function showPlayCall(){
  updateScoreboard();
- const plays=PLAYS[career.pos];
- if(!P||P.phase!=='pre')setupPlay(plays[Math.max(0,G.lastPlay)],true);
+ if(!G.cat)G.cat=career.pos==='QB'?'quick':career.pos==='RB'?'inside':'medium';
+ if(!P||P.phase!=='pre')setupPlay(PLAYBOOK[Math.max(0,G.lastPlay)],true);
  const fgd=100-G.los+17,fgp=clamp(1.4-fgd*0.017,0.12,0.97);
  $('pc').innerHTML=`<div class="pcHead">${downStr()} · ${ballOn()}<span>Drive ${G.driveNo}/${G.drives}${G.ot?' (OT)':''}</span></div>
- <div class="pcGrid">${plays.map((p,i)=>`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${p.type.toUpperCase()}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>
+ <div class="pcTabs">${CATS.map(([k,l])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l}</button>`).join('')}</div>
+ <div class="pcGrid">${PLAYBOOK.map((p,i)=>p.cat!==G.cat?'':`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>
  ${G.down===4?`<div class="pcK"><button class="btn alt small" onclick="punt()">🦶 Punt</button>${fgd<=58?`<button class="btn alt small" onclick="kickFG()">🥅 Field Goal · ${fgd} yd (${Math.round(fgp*100)}%)</button>`:''}</div>`:''}`;
  $('pc').style.display='block';$('pc').scrollTop=0;
  setTip('');
 }
-function choosePlay(i){G.lastPlay=i;$('pc').style.display='none';setupPlay(PLAYS[career.pos][i],false);}
+function choosePlay(i){G.lastPlay=i;$('pc').style.display='none';setupPlay(PLAYBOOK[i],false);}
 function kickFG(){const d=100-G.los+17,p=clamp(1.4-d*0.017,0.12,0.97),ok=Math.random()<p;if(ok){G.you+=3;sfx.cheer();}driveOver(ok?'fg':'fgmiss',d);}
 function punt(){driveOver('punt');}
 function simOppDrive(b){const diff=G.oppRating-G.teamRating,pTD=clamp(0.3+diff*0.012+b,0.08,0.7),r=Math.random();
@@ -1293,7 +1328,7 @@ function throwBall(qb,r,accErr){
  if(d0>maxD){const k=maxD/d0;tx=qb.x+(tx-qb.x)*k;ty=qb.y+(ty-qb.y)*k;err+=1.5;}
  const ang=Math.random()*Math.PI*2,m=Math.random()*err;tx+=Math.cos(ang)*m;ty+=Math.sin(ang)*m;
  const dd=Math.hypot(tx-qb.x,ty-qb.y);
- P.ball={state:'air',sx:qb.x,sy:qb.y,tx,ty,t:0,T:dd/spd+0.12,target:r,apex:Math.min(9,0.5+dd*0.16)};
+ P.ball={state:'air',sx:qb.x,sy:qb.y,tx,ty,t:0,T:dd/spd+0.12,target:r,apex:Math.min(9,0.5+dd*0.16),byUser:qb.isUser};
  P.thrown=true;P.throwT=P.t;P.passTarget=r;
  if(qb.isUser)G.stats.att++;if(r.isUser)G.stats.tgt++;
  landRing.position.set(tx,0.06,-ty);landRing.visible=true;sfx.throw();
@@ -1303,15 +1338,21 @@ function resolvePass(){
  if(Math.abs(lx)>HALF_W+0.5||ly>110)return endPlay('inc');
  let r=null,dr=99;for(const e of P.O){if(e.role==='OL'||e.role==='QB')continue;const x=Math.hypot(e.x-lx,e.y-ly);if(x<dr){dr=x;r=e;}}
  let dd=99;for(const d of P.D){if(d.stun>0||d.blockT>0)continue;const x=Math.hypot(d.x-lx,d.y-ly);if(x<dd)dd=x;}
- if(dd<1.15&&dd<dr-0.4){const ip=clamp(0.22+(G.oppRating-65)*0.005,0.1,0.4);if(Math.random()<ip)return endPlay('int');return endPlay('inc','defended');}
- if(r&&dr<1.7){
-  let cp=r.isUser?0.58+career.attrs.cat*0.0042:0.62+G.teamRating*0.0028,dpen=1;
-  if(r.isUser){const k=P.catchPress;P.catchMiss=!k;if(!k)cp-=0.35;else if(k.rem<=0.22){cp+=0.2;dpen=0.5;}else if(k.rem<=0.45)cp+=0.05;else cp-=0.18;}
-  if(dd<2.2)cp-=(2.2-dd)*0.22*dpen;if(dr>0.9)cp-=(dr-0.9)*0.25;cp=clamp(cp,0.1,0.97);
-  if(Math.random()<cp){B.state='held';B.holder=r;P.caught=true;P.runPhase=true;P.runT=P.t;P.D.forEach(d=>d.delay=0.15);sfx.catch();if(r.isUser)flash('CAUGHT IT!');if(r.y>=100)return endPlay('td',100);return;}
-  return endPlay('inc',r.isUser?'drop':'');
+ const acc=B.byUser?career.attrs.tha/100:G.teamRating/100;
+ if(!r||dr>1.8){
+  if(dd<1.3){const ip=clamp(0.26+(G.oppRating-65)*0.005-acc*0.12,0.06,0.42);if(Math.random()<ip)return endPlay('int');return endPlay('inc','defended');}
+  return endPlay('inc');
  }
- endPlay('inc');
+ let cp=r.isUser?0.6+career.attrs.cat*0.004:0.64+G.teamRating*0.0028,dpen=1;
+ if(r.isUser){const k=P.catchPress;P.catchMiss=!k;if(!k)cp-=0.35;else if(k.rem<=0.22){cp+=0.2;dpen=0.6;}else if(k.rem<=0.45)cp+=0.05;else cp-=0.18;}
+ if(dr>0.9)cp-=(dr-0.9)*0.25;
+ // covered receiver: low chance, better with accuracy (precise ball placement)
+ const pen=dd<2.4?clamp((2.4-dd)/2.4*(dd<dr?1.15:1),0,1):0;
+ cp*=Math.max(0,1-pen*(1.44-0.82*acc)*dpen);
+ cp=clamp(cp,0.04,0.97);
+ if(Math.random()<cp){B.state='held';B.holder=r;P.caught=true;P.runPhase=true;P.runT=P.t;P.D.forEach(d=>d.delay=0.15);sfx.catch();if(r.isUser)flash(pen>0.5?'CONTESTED CATCH!':'CAUGHT IT!');else if(pen>0.5&&B.byUser)flash('DIME! THROUGH COVERAGE');if(r.y>=100)return endPlay('td',100);return;}
+ if(pen>0.35&&Math.random()<pen*(0.34-0.24*acc))return endPlay('int');
+ return endPlay('inc',r.isUser&&pen<0.5?'drop':pen>0.3?'defended':'');
 }
 function endPlay(kind,y){
  if(!P||P.phase!=='live')return;
