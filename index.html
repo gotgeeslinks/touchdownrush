@@ -1269,7 +1269,11 @@ function steerVel(e,dvx,dvy,dt){const a=(e.isUser?30:20)*dt;let ex=dvx-e.vx,ey=d
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function openness(r){let m=99;for(const d of P.D){if(d.stun>0)continue;const x=dist(r,d);if(x<m)m=x;}return m;}
 function pressure(q){let m=99;for(const d of P.D){if(d.stun>0||d.blockT>0)continue;const x=dist(q,d);if(x<m)m=x;}return m;}
-function pursue(d,c,dt,mul){const dd=dist(d,c),lead=Math.min(0.7,dd/d.spd);seek(d,c.x+c.vx*lead,c.y+c.vy*lead,mul||1,dt);}
+function pursue(d,c,dt,mul){
+ // aim at the intercept point (pursuit angle), not where the runner is now
+ let t=dist(d,c)/d.spd;for(let i=0;i<3;i++){const px=c.x+c.vx*t,py=c.y+c.vy*t;t=Math.min(2.2,Math.hypot(px-d.x,py-d.y)/d.spd);}
+ const deep=(d.role==='CB'||d.role==='S')&&P.runPhase;
+ seek(d,c.x+c.vx*t,c.y+c.vy*t+(deep&&c.y>d.y-2?1.5:0),(mul||1)*(deep?1.06:1),dt);}
 function updateLive(dt){
  const p=P.play,B=P.ball;
  if(p.type==='run'&&!P.handed){
@@ -1311,7 +1315,7 @@ function userControl(u,dt){
  const wantSprint=keys.ShiftLeft||keys.ShiftRight||touch.sprint;
  u.trucking=carrier()===u&&((keys.Space&&!spaceLock)||touch.truck);
  u.sprinting=wantSprint&&u.stam>1&&m>0.2&&!u.trucking;
- if(u.sprinting)u.stam=Math.max(0,u.stam-24*dt);else u.stam=Math.min(100,u.stam+(m>0.2?10:18)*dt);
+ if(u.sprinting)u.stam=Math.max(0,u.stam-(carrier()===u?32:24)*dt);else u.stam=Math.min(100,u.stam+(m>0.2?7:18)*dt);
  const s=u.spd*(u.sprinting?1:0.84)*(u.trucking?0.72:1);
  if(m>0.08){const n=Math.hypot(inp.x,inp.y);steerVel(u,inp.x/n*s*m,inp.y/n*s*m,dt);}else steerVel(u,0,0,dt);
 }
@@ -1361,7 +1365,7 @@ function blocker(e,dt,C){
  if(e.eng&&e.eng.blockT>0){const d=e.eng;seek(e,d.x+(C.x-d.x)*0.08,d.y+(C.y>d.y?0.8:-0.8),1,dt);return;}
  e.eng=null;
  let best=null,bs=1e9;for(const d of P.D){if(d.blockT>0||d.stun>0)continue;const de=dist(e,d);if(de>10)continue;const s=dist(d,C)+de*0.5;if(s<bs){bs=s;best=d;}}
- if(best){seek(e,best.x,best.y,1,dt);if(dist(e,best)<1.05){best.blockT=rand(0.6,1.6)*blockFactor();best.blocker=e;e.eng=best;}}
+ if(best){seek(e,best.x,best.y,1,dt);if(dist(e,best)<1.05){best.blockT=rand(0.35,1.0)*blockFactor();best.blocker=e;e.eng=best;}}
  else seek(e,C.x+(e.x>C.x?2:-2),C.y+3,0.9,dt);
 }
 function aiCarrier(e,dt){
@@ -1409,8 +1413,8 @@ function aiDef(d,dt){
 }
 function tryTackle(d,c){
  d.tackleCD=0.55;
- let p=0.74+(G.oppRating-65)*0.006;
- if(c.isUser){const a=career.attrs;p-=(a.agi-50)*0.0025+(a.str-50)*0.002;if(c.jukeT>0)p-=0.22+a.agi*0.004;if(c.trucking)p-=0.16+a.str*0.005;}
+ let p=0.79+(G.oppRating-65)*0.004;
+ if(c.isUser){const a=career.attrs;p-=(a.agi-50)*0.0025+(a.str-50)*0.002;if(c.jukeT>0)p-=0.1+a.agi*0.0025;if(c.trucking)p-=0.16+a.str*0.005;}
  else p-=(G.teamRating-65)*0.004;
  const sack=c.role==='QB'&&P.play.type==='pass'&&!P.thrown&&!P.qbRun;
  if(sack)p+=0.12;
@@ -1422,7 +1426,7 @@ function tryTackle(d,c){
   if(c.y<=0)return endPlay('safety',c.y);
   endPlay(sack?'sack':'tackle',c.y);
  } else {
-  d.stun=0.9;d.down=0.9;
+  d.stun=0.6;d.down=0.6;
   if(c.isUser){flash('BROKEN TACKLE!');G.stats.bt++;}
  }
 }
@@ -1539,7 +1543,7 @@ function actionKey(){
  if(u!==P.qb&&!P.thrown&&P.play.type==='pass'&&u.route&&P.ball.state==='held')return 'call';
  return 'live';
 }
-function doJuke(){if(!P||P.phase!=='live')return;const u=P.user;if(carrier()!==u||u.jukeCD>0)return;u.jukeT=0.45;u.jukeCD=1.1;const inp=readInput();const side=Math.sign(inp.x)||(Math.random()<.5?-1:1);u.vx+=side*6;flash('JUKE!');sfx.juke();}
+function doJuke(){if(!P||P.phase!=='live')return;const u=P.user;if(carrier()!==u||u.jukeCD>0)return;u.jukeT=0.4;u.jukeCD=1.6;const inp=readInput();const side=Math.sign(inp.x)||(Math.random()<.5?-1:1);u.vx+=side*6;flash('JUKE!');sfx.juke();}
 function catchPress(){if(!P||P.phase!=='live')return;const B=P.ball;if(B.state!=='air'||B.target!==P.user)return;if(P.catchPress&&P.catchPress.rem<=0.45)return;const rem=B.T-B.t;P.catchPress={rem};flash(rem<=0.22?'PERFECT TIMING!':rem<=0.45?'GOOD TIMING':'TOO EARLY! TRY AGAIN');if(rem<=0.45)sfx.catch();}
 const touchMode=!matchMedia('(pointer:fine)').matches;
 if(touchMode)document.body.classList.add('touch');
