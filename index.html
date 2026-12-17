@@ -1137,6 +1137,8 @@ function setupPlay(play,preview){
  const bf=blockFactor();
  [[0,0],[1,1],[3,2],[4,3]].forEach(([o,d])=>{ol[o].eng=dl[d];dl[d].blocker=ol[o];dl[d].blockT=run?rand(0.7,2.2)*bf:play.screen?rand(0.7,1.1):rand(1.3,3.0)*bf;});
  cb[0].man=wr1;cb[1].man=wr2;lb[0].man=wr3;lb[1].man=rb;lb[2].man=te;
+ P.zone=!run&&Math.random()<0.45;
+ lb.forEach((d,i)=>{d.zx=[-9,0,9][i];d.zy=los+6;});
  if(!run&&Math.random()<0.3)lb[1].blitz=true;if(!run&&Math.random()<0.12)lb[pick([0,2])].blitz=true;
  P.D.forEach(d=>d.delay={DL:0,LB:0.3,CB:0.6,S:0.55}[d.role]);
  guideGroup=new THREE.Group();lineGroup=new THREE.Group();
@@ -1191,6 +1193,7 @@ function updateLive(dt){
  for(const e of P.O){if(e.isUser)userControl(e,dt);else aiOff(e,dt);}
  for(const d of P.D)aiDef(d,dt);
  for(const e of all){e.x+=e.vx*dt;e.y+=e.vy*dt;e.x=clamp(e.x,-HALF_W-4,HALF_W+4);e.y=clamp(e.y,-12,112);}
+ for(const e of P.O){if(!e.route)continue;(e.hist=e.hist||[]).push([P.t,e.x,e.y,e.vx,e.vy]);while(e.hist.length>2&&e.hist[0][0]<P.t-1)e.hist.shift();}
  separate(all);
  if(B.state==='air'){B.t+=dt;if(B.t>=B.T)resolvePass();}
  if(P.phase!=='live')return;
@@ -1279,7 +1282,19 @@ function aiCarrier(e,dt){
  if(Math.abs(tx)>HALF_W-4)tx=Math.sign(tx)*(HALF_W-4);
  seek(e,tx,ty,1,dt);
 }
-function cover(d,r,dt,mul){const cush=r.y<d.y-0.5?1.1:0.2;seek(d,r.x+r.vx*0.25,r.y+r.vy*0.25+cush,mul,dt);}
+function lagPos(r,L){const h=r.hist;if(!h||!h.length)return [r.x,r.y,r.vx,r.vy];const t=P.t-L;for(const q of h)if(q[0]>=t)return [q[1],q[2],q[3],q[4]];const q=h[h.length-1];return [q[1],q[2],q[3],q[4]];}
+function coverLag(d){const base=d.role==='CB'?0.17:d.role==='S'?0.2:0.24;return base+clamp((80-G.oppRating)*0.004,0,0.14);}
+function cover(d,r,dt,mul){const [x,y,vx,vy]=lagPos(r,coverLag(d));const cush=y<d.y-0.5?1.0:0.1;seek(d,x+vx*0.2,y+vy*0.2+cush,mul,dt);}
+function zoneDef(d,dt){
+ const los=P.los;
+ if(d.role==='LB'){let best=null,bd=8;for(const r of P.O){if(!r.route)continue;const x=Math.hypot(r.x-d.zx,r.y-d.zy);if(x<bd){bd=x;best=r;}}
+  if(best){const [x,y]=lagPos(best,0.3);seek(d,clamp(x,d.zx-5,d.zx+5),clamp(y,los+3,los+11),0.85,dt);}else seek(d,d.zx,d.zy,0.7,dt);return;}
+ if(d.role==='CB'){const zx=d.sx*0.8;let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(Math.abs(r.x-zx)<10&&r.y>los+6&&r.y>dy){dy=r.y;deep=r;}}
+  if(deep){const [x,y]=lagPos(deep,0.28);seek(d,(x+zx)/2,Math.max(y+2.5,los+9),0.95,dt);}else seek(d,zx,los+10,0.8,dt);return;}
+ // safeties: one deep middle, one robber underneath
+ if(d.sx<0){let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(Math.abs(r.x)<12&&r.y>dy){dy=r.y;deep=r;}}seek(d,deep?deep.x*0.5:0,Math.max(los+14,(deep?deep.y:0)+3),0.92,dt);}
+ else{let best=null,bd=9;for(const r of P.O){if(!r.route)continue;const x=Math.hypot(r.x-2,r.y-(los+10));if(x<bd){bd=x;best=r;}}if(best){const [x,y]=lagPos(best,0.3);seek(d,x,y+1,0.85,dt);}else seek(d,2,los+10,0.7,dt);}
+}
 function aiDef(d,dt){
  if(d.stun>0){d.stun-=dt;steerVel(d,0,0,dt);return;}
  const C=carrier(),qb=P.qb,B=P.ball,p=P.play;
@@ -1293,10 +1308,11 @@ function aiDef(d,dt){
    if(d.blitz){pursue(d,C||qb,dt,1);break;}
    if(p.pa&&P.t<0.8){seek(d,d.x,P.los+2.5,0.8,dt);break;}
    if(p.type==='run'&&!P.handed){seek(d,d.x,d.y,0,dt);break;}
-   if(d.man&&d.man.route)cover(d,d.man,dt,0.96);else seek(d,clamp((C||qb).x,-8,8),P.los+5,0.7,dt);
+   if(P.zone){zoneDef(d,dt);break;}
+   if(d.man&&d.man.route)cover(d,d.man,dt,0.94);else seek(d,clamp((C||qb).x,-8,8),P.los+5,0.7,dt);
    break;
-  case 'CB':cover(d,d.man,dt,1);break;
-  case 'S':{let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(r.y>dy&&Math.abs(r.x-d.sx)<16){dy=r.y;deep=r;}}
+  case 'CB':if(P.zone){zoneDef(d,dt);break;}cover(d,d.man,dt,0.97);break;
+  case 'S':{if(P.zone){zoneDef(d,dt);break;}let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(r.y>dy&&Math.abs(r.x-d.sx)<16){dy=r.y;deep=r;}}
    const ty=Math.max(P.los+11,(deep?deep.y:0)+4),tx=deep?deep.x*0.7+d.sx*0.3:d.sx;seek(d,tx,ty,0.92,dt);break;}
  }
 }
