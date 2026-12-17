@@ -1302,7 +1302,7 @@ function aiDef(d,dt){
  const C=carrier(),qb=P.qb,B=P.ball,p=P.play;
  if(d.shedT>0)d.shedT-=dt;
  if(d.blockT>0){d.blockT-=dt;const tg=C||qb;seek(d,tg.x,tg.y,P.runPhase?0.12:0.26,dt);if(d.blockT<=0)d.blocker=null;return;}
- if(B.state==='air'&&P.t-P.throwT>0.35){const dd=Math.hypot(B.tx-d.x,B.ty-d.y);if(dd<5.5){seek(d,B.tx,B.ty,0.88,dt);return;}}
+ if(B.state==='air'&&P.t-P.throwT>0.5){const dd=Math.hypot(B.tx-d.x,B.ty-d.y);if(dd<4.2){seek(d,B.tx,B.ty,0.82,dt);return;}}
  if(P.runPhase&&C&&P.t>=P.runT+d.delay){pursue(d,C,dt);return;}
  switch(d.role){
   case 'DL':pursue(d,C||qb,dt,0.95);break;
@@ -1357,13 +1357,13 @@ function resolvePass(){
  let r=null,dr=99;for(const e of P.O){if(e.role==='OL'||e.role==='QB')continue;const x=Math.hypot(e.x-lx,e.y-ly);if(x<dr){dr=x;r=e;}}
  let dd=99;for(const d of P.D){if(d.stun>0||d.blockT>0)continue;const x=Math.hypot(d.x-lx,d.y-ly);if(x<dd)dd=x;}
  const acc=B.byUser?career.attrs.tha/100:G.teamRating/100;
- if(!r||dr>1.8){
+ if(!r||dr>2.0){
   if(dd<1.3){const ip=clamp(0.26+(G.oppRating-65)*0.005-acc*0.12,0.06,0.42);if(Math.random()<ip)return endPlay('int');return endPlay('inc','defended');}
   return endPlay('inc');
  }
- let cp=r.isUser?0.6+career.attrs.cat*0.004:0.64+G.teamRating*0.0028,dpen=1;
- if(r.isUser){const k=P.catchPress;P.catchMiss=!k;if(!k)cp-=0.35;else if(k.rem<=0.22){cp+=0.2;dpen=0.6;}else if(k.rem<=0.45)cp+=0.05;else cp-=0.18;}
- if(dr>0.9)cp-=(dr-0.9)*0.25;
+ let cp=r.isUser?0.9+career.attrs.cat*0.0008:0.95+(G.teamRating-60)*0.0015,dpen=1;
+ if(r.isUser){const k=P.catchPress;P.catchMiss=!k;if(!k)cp-=0.22;else if(k.rem<=0.22){cp+=0.1;dpen=0.6;}else if(k.rem<=0.45)cp+=0.04;else cp-=0.12;}
+ if(dr>1.2)cp-=(dr-1.2)*0.3;
  // covered receiver: low chance, better with accuracy (precise ball placement)
  const pen=dd<2.4?clamp((2.4-dd)/2.4*(dd<dr?1.15:1),0,1):0;
  cp*=Math.max(0,1-pen*(1.44-0.82*acc)*dpen);
