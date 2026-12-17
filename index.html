@@ -263,7 +263,7 @@ const PROS=[
  {name:'Harbor Hammers',short:'Hammers',abbr:'HAM',color:'#991b1b',alt:'#e5e7eb',rating:76},
  {name:'Neon City Volts',short:'Volts',abbr:'NCV',color:'#be185d',alt:'#22d3ee',rating:78}
 ];
-const STAGES={HS:{games:6,label:'High School'},COL:{games:10,label:'College'},PRO:{games:11,label:'Pro'}};
+const STAGES={HS:{games:12,byes:3,label:'High School'},COL:{games:16,byes:2,label:'College'},PRO:{games:17,byes:1,label:'Pro'}};
 const ATTR_NAMES={spd:'Speed',agi:'Agility',str:'Strength',cat:'Catching',thp:'Throw Power',tha:'Accuracy',car:'Ball Security',awr:'Awareness'};
 const POS_ATTRS={QB:['tha','thp','awr','spd','agi','car'],RB:['spd','agi','str','car','cat','awr'],WR:['spd','cat','agi','awr','str','car']};
 const OVR_W={QB:{tha:.32,thp:.24,awr:.22,spd:.08,agi:.08,car:.06},RB:{spd:.28,agi:.24,str:.18,car:.14,cat:.08,awr:.08},WR:{spd:.3,cat:.32,agi:.16,awr:.12,str:.05,car:.05}};
@@ -537,7 +537,7 @@ function newCareer(name,pos,num,hsIdx){
  newSeason();save();
 }
 function oppPool(st){return st==='HS'?HS_TEAMS:st==='COL'?COLLEGES:PROS;}
-function oppRating(st,t){if(st==='HS')return Math.round(rand(40,60)+career.year*1.5);if(st==='COL')return Math.round(TIER_R[t.tier]+rand(-3,3));return Math.round(t.rating+rand(-2,2));}
+function oppRating(st,t){if(st==='HS')return Math.round(rand(42,62)+career.year*1.5);if(st==='COL')return Math.round(TIER_R[t.tier]+rand(0,6));return Math.round(t.rating+rand(2,6));}
 function newSeason(){
  const st=career.stage;
  if(career.roleStage!==st){career.role=0;career.trust=0;career.roleStage=st;}
@@ -547,16 +547,27 @@ function newSeason(){
  career.attrStart=Object.assign({},career.attrs);
  if(st==='HS')career.team.rating=Math.round(48+career.year*2+rand(-2,2));
  const pool=shuffle(oppPool(st).filter(t=>t.name!==career.team.name));
- career.schedule=pool.slice(0,STAGES[st].games).map(t=>({name:t.name,short:t.short,abbr:abbr(t),color:t.color,alt:t.alt,rating:oppRating(st,t)}));
+ const cfg=STAGES[st],games=[];let pl=pool.slice();
+ while(games.length<cfg.games){if(!pl.length)pl=shuffle(pool);games.push(pl.shift());}
+ career.schedule=games.map(t=>({name:t.name,short:t.short,abbr:abbr(t),color:t.color,alt:t.alt,rating:oppRating(st,t)}));
+ const lo=st==='HS'?4:2,slots=shuffle([...Array(career.schedule.length-lo-1).keys()].map(i=>i+lo)).slice(0,cfg.byes).sort((a,b)=>a-b);
+ slots.forEach((w,j)=>career.schedule.splice(w+j,0,{bye:true,name:'BYE'}));
  placeRival();
 }
 function postFor(){const w=career.record.w,st=career.stage;
- if(st==='HS')return w>=4?['State First Round','State Quarterfinal','State Semifinal','State Championship']:[];
- if(st==='COL')return w>=7?['Playoff First Round','Playoff Quarterfinal','Playoff Semifinal','National Championship']:[];
- return w>=7?['Wild Card Round','Divisional Round','Conference Final','The Rush Bowl']:[];}
+ if(st==='HS')return w>=8?['State First Round','State Quarterfinal','State Semifinal','State Championship']:[];
+ if(st==='COL')return w>=11?['Playoff First Round','Playoff Quarterfinal','Playoff Semifinal','National Championship']:[];
+ return w>=11?['Wild Card Round','Divisional Round','Conference Final','The Rush Bowl']:[];}
 function postOpp(i){const st=career.stage;const pool=shuffle(oppPool(st).filter(t=>t.name!==career.team.name));const t=pool[i%pool.length];
  const base=st==='HS'?rand(56,66):st==='COL'?rand(76,84):rand(82,89);return {name:t.name,short:t.short,abbr:abbr(t),color:t.color,alt:t.alt,rating:Math.round(base+i*1.2)};}
 function nextOpp(){return career.inPost?career.postOpps[career.postRound]:career.schedule[career.week];}
+function byeWeek(){
+ const o=nextOpp();if(!o||!o.bye)return;
+ career.sp+=1;const over=advance(true);save();
+ showInfo(`<div class="mt" style="margin-top:8vh;letter-spacing:3px">BYE WEEK</div><div class="big" style="margin:10px 0">REST UP 😴</div>
+ <div class="card" style="text-align:center"><div class="mt">${pick(['Ice baths, film and a lot of sleep.','Coach gives everyone Saturday off.','You spend the week in the film room.','Your legs finally feel fresh again.'])}</div><div class="big gold" style="margin-top:8px">+1</div><div class="mt">skill point</div></div>
+ <button class="btn green" onclick="${over?'seasonEnd()':'showHub()'}">Continue</button>`);
+}
 function nextLabel(){return career.inPost?career.postList[career.postRound]:`Week ${career.week+1} of ${career.schedule.length}`;}
 
 /* ================= SCREENS ================= */
@@ -674,11 +685,11 @@ function showHub(){
  $('hub').innerHTML=`
  <div class="card"><div class="pl"><div class="jn" style="background:${c.team.color};color:${c.team.alt}">#${c.num}</div><div><div class="nm">${c.name}</div><div class="mt">${c.pos} · ${yearLabel()} · Age ${c.age}</div><div class="mt"><span class="dot" style="background:${c.team.color}"></span>${c.team.name}${c.stage==='COL'?` <span class="stars">${'★'.repeat(c.team.tier)}</span>`:''}</div></div><div class="ovr"><b>${ovr()}</b><span>OVR</span></div></div></div>
  <div class="card"><h3>${c.inPost?'🏆 Postseason':STAGES[c.stage].label+' Season'} · Record ${c.record.w}-${c.record.l}</h3>
- <div class="next">${nextLabel()}: vs ${o.name}${c.stage==='HS'&&c.role<=1?' (JV)':''}</div>${o.rival?`<div class="rv" style="margin:2px 0 4px">🔥 RIVALRY GAME vs ${RIVAL}</div>`:''}<div class="mt">Opponent rating ${o.rating-(c.stage==='HS'&&c.role<=1?6:0)} · Your team ${c.team.rating-(c.stage==='HS'&&c.role<=1?6:0)}</div>
+ ${o.bye?`<div class="next">${nextLabel()}: 😴 BYE WEEK</div><div class="mt">No game this week. Rest up and train.</div>`:`<div class="next">${nextLabel()}: vs ${o.name}${c.stage==='HS'&&c.role<=1?' (JV)':''}</div>`}${o.rival?`<div class="rv" style="margin:2px 0 4px">🔥 RIVALRY GAME vs ${RIVAL}</div>`:''}${o.bye?'':`<div class="mt">Opponent rating ${o.rating-(c.stage==='HS'&&c.role<=1?6:0)} · Your team ${c.team.rating-(c.stage==='HS'&&c.role<=1?6:0)}</div>`}
  ${lg?`<div class="mt" style="margin-top:8px">Last game: <b class="${lg.win?'win':'loss'}">${lg.win?'W':'L'} ${lg.you}-${lg.them}</b> vs ${lg.opp}</div>`:''}</div>
  <div class="card"><h3>Depth Chart</h3><div class="next">${roleName()}</div>${isTop()?'<div class="mt">You\'re the starter. You play the whole game.</div>':`<div class="bar" style="margin:8px 0 6px"><i style="width:${c.trust||0}%"></i></div><div class="mt">Coach trust <b>${c.trust||0}/100</b> · Next: <b>${ROLES[c.stage][c.role+1]}</b></div><div class="mt" style="margin-top:4px">${isFull()?'You start JV games. Play well to get called up to varsity.':'Coach puts you in for a few key plays each game. Make them count to move up.'}</div>`}</div>
- <button class="btn green" onclick="startGame()">🏈 Play Game</button>
- <div class="row"><button class="btn alt small" style="min-width:122px" onclick="simGame()">⏩ Sim Game</button><button class="btn alt small" style="min-width:122px" onclick="showTrain()">💪 Training${c.sp?`<span class="spb">${c.sp}</span>`:''}</button></div>
+ ${o.bye?`<button class="btn green" onclick="byeWeek()">😴 Take the Bye Week</button>`:`<button class="btn green" onclick="startGame()">🏈 Play Game</button>`}
+ <div class="row">${o.bye?'':`<button class="btn alt small" style="min-width:122px" onclick="simGame()">⏩ Sim Game</button>`}<button class="btn alt small" style="min-width:122px" onclick="showTrain()">💪 Training${c.sp?`<span class="spb">${c.sp}</span>`:''}</button></div>
  <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showStats()">📊 Career</button><button class="btn alt small" style="min-width:122px" onclick="showLookEditor(true)">👕 My Look</button></div>
  <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showSettings('hub')">⚙️ Settings</button></div>
  ${c.stage==='PRO'?`<div class="card" style="text-align:center"><div class="mt">Contract: <b class="gold">$${c.salary.toFixed(1)}M</b>/yr · Career earnings <b class="gold">$${c.money.toFixed(1)}M</b> · Rings: <b class="gold">${c.titles.filter(t=>t.includes('Rush Bowl')).length}</b></div></div>`:''}
@@ -735,7 +746,7 @@ function rivalTeam(c){c=c||career;if(!c.rival)return null;return c.stage==='HS'?
 function placeRival(){
  const c=career,rt=rivalTeam();if(!rt||rt===c.team.name||!c.schedule.length)return;
  let i=c.schedule.findIndex(o=>o.name===rt);
- if(i<0){const t=oppPool(c.stage).find(x=>x.name===rt);if(!t)return;i=Math.min(c.schedule.length-1,Math.max(c.week,Math.floor(c.schedule.length*0.7)));c.schedule[i]={name:t.name,short:t.short,abbr:abbr(t),color:t.color,alt:t.alt,rating:oppRating(c.stage,t)+3};}
+ if(i<0){const t=oppPool(c.stage).find(x=>x.name===rt);if(!t)return;i=Math.min(c.schedule.length-1,Math.max(c.week,Math.floor(c.schedule.length*0.7)));while(i>0&&c.schedule[i].bye)i--;if(c.schedule[i].bye)return;c.schedule[i]={name:t.name,short:t.short,abbr:abbr(t),color:t.color,alt:t.alt,rating:oppRating(c.stage,t)+3};}
  c.schedule.forEach(o=>o.rival=o.name===rt);
 }
 function setRival(c){
@@ -810,7 +821,7 @@ function headline(S,win,opp,you,them){
 
 /* ================= DEPTH CHART / COACH TRUST ================= */
 const ROLES={HS:['JV Bench','JV Starter','Varsity Backup','Varsity Starter'],COL:['3rd String','Backup','Starter'],PRO:['Bench','Backup','Starter']};
-const TRUST_MULT={HS:1.5,COL:1.0,PRO:0.85};
+const TRUST_MULT={HS:0.85,COL:0.6,PRO:0.5};
 function roleName(c){c=c||career;return ROLES[c.stage][c.role||0];}
 function isTop(c){c=c||career;return (c.role||0)>=ROLES[c.stage].length-1;}
 function isFull(c){return roleName(c).includes('Starter');}
@@ -849,7 +860,7 @@ function momentResult(r){
  clearPlay();
  const m=G.m,k=r.kind,mult=TRUST_MULT[career.stage],run=['tackle','oob'].includes(k);
  let ok=k==='td'||(m.goal==='first'&&run&&r.gain>=m.toGo)||(m.goal==='gain'&&run&&r.gain>=m.yds);
- let d=ok?22+(k==='td'?10:0)+(r.gain>=20?6:0):(k==='int'||k==='fumble')?-12:(r.gain>0&&m.goal!=='td'?2:-4);
+ let d=ok?16+(k==='td'?8:0)+(r.gain>=20?5:0):(k==='int'||k==='fumble')?-12:(r.gain>0&&m.goal!=='td'?2:-4);
  d=Math.round(d>0?d*mult:d);G.trust+=d;
  if(k==='td')G.you+=7;else if(k==='safety')G.them+=2;else if(ok&&Math.random()<0.55)G.you+=pick([3,7,7]);
  const t=ok?(k==='td'?'TOUCHDOWN!':'CLUTCH!'):(k==='int'||k==='fumble')?'TURNOVER':'NOT QUITE';
@@ -885,7 +896,7 @@ function finishGame(you,them,S,opp,simmed,note,trustGain){
  let trustHtml='';
  if(!isTop()){
   const mult=TRUST_MULT[career.stage];
-  let tg=simmed?Math.round(rand(4,10)*mult):trustGain!=null?trustGain:Math.round(clamp(gameXP(S,win)/10,4,30)*mult);
+  let tg=simmed?Math.round(rand(3,7)*mult):trustGain!=null?trustGain:Math.round(clamp(gameXP(S,win)/15,3,20)*mult);
   career.trust=clamp((career.trust||0)+tg,0,100);
   if(career.trust>=100){career.role++;career.trust=15;const nr=roleName();
    trustHtml=`<div class="card" style="text-align:center;border-color:#5cf08a"><div class="big win" style="font-size:30px">📈 PROMOTED</div><div class="nm" style="margin-top:6px">${nr}</div><div class="mt" style="margin-top:6px">${PROMO[nr]||'You moved up the depth chart!'}</div></div>`;}
@@ -914,7 +925,8 @@ function simStats(){
  return S;
 }
 function simGame(){
- const opp=nextOpp(),team=career.team.rating*0.85+ovr()*0.15;
+ if(nextOpp().bye)return byeWeek();
+ ensureRole(career);const opp=nextOpp(),team=isFull()?career.team.rating*0.88+Math.max(ovr(),career.team.rating-20)*0.12:career.team.rating;
  const wp=clamp(0.5+(team-opp.rating)*0.035,0.08,0.92),win=Math.random()<wp;
  const hi=pick([17,21,24,27,28,31,34,35,38]),lo=Math.max(0,hi-pick([3,4,7,10,14,17]));
  finishGame(win?hi:lo,win?lo:hi,simStats(),opp,true);
@@ -970,7 +982,7 @@ function showRecruiting(){
 }
 function commitCollege(name){
  const o=COLLEGES.find(c=>c.name===name),c=career;
- const hsOvr=ovr(c);c.stage='COL';c.year=1;c.team=Object.assign({},o,{rating:TIER_R[o.tier]});delete c._offers;setOvrTo(c,15);newSeason();save();
+ const hsOvr=ovr(c);c.stage='COL';c.year=1;c.team=Object.assign({},o,{rating:TIER_R[o.tier]+3});delete c._offers;setOvrTo(c,15);newSeason();save();
  setFieldColors(o.color,o.color,o.short.toUpperCase(),o.short.toUpperCase());
  showInfo(`<h2>COMMITTED!</h2><div class="card" style="text-align:center"><div class="big" style="font-size:30px;color:${o.alt}">${o.name}</div><div class="stars" style="margin-top:6px">${stars(o.tier)}</div><div class="mt" style="margin-top:8px">You're headed to college. Play well enough and you could declare for the draft after your junior year.</div></div><div class="card" style="text-align:center"><div class="mt">New level, new reality. Everyone here was a star.</div><div class="big" style="font-size:30px;margin:6px 0"><span style="opacity:.5">${hsOvr}</span> → <span class="loss">15 OVR</span></div><div class="mt">You'll grow fast in the offseasons. Train hard and earn the coach's trust.</div></div><button class="btn green" onclick="showHub()">Continue</button>`);
 }
@@ -990,7 +1002,7 @@ function showDraft(){
  let i=0;const step=()=>{const b=$('draftBox');if(!b)return;b.innerHTML+=`<div style="font-size:${i===2?24:17}px;font-weight:900;margin-top:10px;${i===2?'color:#ffd166':''}">${lines[i]}</div>`;i++;if(i<lines.length)setTimeout(step,1300);else{sfx.cheer();$('draftBtn').innerHTML=`<div class="card" style="text-align:center"><div class="mt">Rookie contract</div><div class="big gold" style="font-size:30px">$${sal.toFixed(1)}M / yr</div></div><div class="card" style="text-align:center"><div class="mt">Welcome to the pros. Grown men, every snap.</div><div class="big" style="font-size:30px;margin:6px 0"><span style="opacity:.5">${c._colOvr}</span> → <span class="loss">30 OVR</span></div><div class="mt">Climb back up, one moment at a time.</div></div><button class="btn green" onclick="showHub()">Start Pro Career</button>`;}};
  setTimeout(step,900);
  c.draft=r?`${ord(r)} round, pick #${pickNo} by the ${team.name}`:`Undrafted, signed by the ${team.name}`;
- const colOvr=ovr(c);c.stage='PRO';c.year=1;c.team=Object.assign({},team,{rating:team.rating});c.salary=sal;c.contractYears=4;setOvrTo(c,30);c._colOvr=colOvr;newSeason();save();
+ const colOvr=ovr(c);c.stage='PRO';c.year=1;c.team=Object.assign({},team,{rating:team.rating+4});c.salary=sal;c.contractYears=4;setOvrTo(c,30);c._colOvr=colOvr;newSeason();save();
  setFieldColors(team.color,team.color,team.short.toUpperCase(),team.short.toUpperCase());
 }
 function confirmRetire(){askConfirm('Retire from football? This ends your career.','Retire',retire);}
@@ -1017,10 +1029,10 @@ let G=null,P=null,inGame=false,paused=false,ballMesh,landRing,timeRing;
 const keys={};const input={jx:0,jy:0};
 function blockFactor(){return clamp(1+(G.teamRating-G.oppRating)*0.025,0.55,1.8);}
 function startGame(){
- const opp=nextOpp();
+ const opp=nextOpp();if(opp.bye)return byeWeek();
  ensureRole(career);
  const jv=career.stage==='HS'&&career.role<=1,full=isFull();
- G={mode:full?'full':'moments',jv,opp,oppRating:opp.rating-(jv?6:0),teamRating:Math.round((career.team.rating-(jv?6:0))*0.85+ovr()*0.15),you:0,them:0,driveNo:0,drives:settings.drives,los:25,down:1,toGo:10,stats:blankStats(),ot:0,lastPlay:-1,post:career.inPost};
+ G={mode:full?'full':'moments',jv,opp,oppRating:opp.rating-(jv?6:0),teamRating:Math.round(full?(career.team.rating-(jv?6:0))*0.88+Math.max(ovr(),career.team.rating-20)*0.12:career.team.rating-(jv?6:0)),you:0,them:0,driveNo:0,drives:settings.drives,los:25,down:1,toGo:10,stats:blankStats(),ot:0,lastPlay:-1,post:career.inPost};
  setFieldColors(career.team.color,opp.color,career.team.short.toUpperCase(),opp.short.toUpperCase());
  inGame=true;paused=false;showScreen(null);$('hud').classList.add('show');crowdStart();
  $('abA').textContent=abbr(career.team);$('abA').style.background=career.team.color;$('abA').style.color=career.team.alt;
