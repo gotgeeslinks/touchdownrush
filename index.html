@@ -296,9 +296,23 @@ const ROUTES={
  swing:s=>[[s*6,-1],[s*12,1]],
  wheel:s=>[[s*7,0],[s*12,8],[s*13,42]],
  screen:s=>[[s*5,-2],[s*7,-2.5]],
- check:s=>[[s*3,3],[s*4,6]]
+ check:s=>[[s*3,3],[s*4,6]],
+ whip:s=>[[0,4],[-s*3,5],[s*4,5]],
+ arrow:s=>[[s*8,4],[s*12,5]],
+ spot:s=>[[0,6],[-s*3,6]],
+ speedout:s=>[[0,5],[s*9,5]],
+ bench:s=>[[0,18],[s*11,18]],
+ skinny:s=>[[0,10],[-s*5,42]],
+ slantgo:s=>[[0,3],[-s*3,7],[-s*3,42]],
+ outup:s=>[[0,6],[s*4,6],[s*5,42]],
+ hitchgo:s=>[[0,5],[0,4.5],[0,42]],
+ over:s=>[[0,8],[-s*28,18]],
+ texas:s=>[[s*3,1],[-s*3,7],[-s*6,10]],
+ zig:s=>[[0,5],[-s*4,8],[s*4,10]],
+ snag:s=>[[0,5],[-s*2,6]],
+ corner6:s=>[[0,6],[s*8,16],[s*10,24]]
 };
-const ROUTE_DELAY={check:0.9,screen:0.45,wheel:0.15,bubble:0};
+const ROUTE_DELAY={check:0.9,screen:0.45,wheel:0.15,bubble:0,texas:0.6,arrow:0.1};
 const CATS=[['original','Original'],['quick','Quick Pass'],['medium','Medium Pass'],['long','Long Pass'],['inside','Inside Run'],['outside','Outside Run']];
 const PLAYBOOK=[
  // QUICK PASS
@@ -360,6 +374,55 @@ PLAYBOOK.push(
  {cat:'original',pos:'WR',name:'Curl',type:'pass',desc:'Sell deep, stop and come back.',routes:{WR1:'curl',WR2:'go',WR3:'seam',TE:'flat',RB:'check'}},
  {cat:'original',pos:'WR',name:'Out',type:'pass',desc:'Break to the sideline for the catch.',routes:{WR1:'out',WR2:'slant',WR3:'go',TE:'curl',RB:'flat'}},
  {cat:'original',pos:'WR',name:'End Around',type:'run',carrier:'WR1',handT:1.05,path:[[-8,-3.5],[3,-4],[12,-1],[14,6]],desc:'Take the handoff on a sweep.'}
+);
+// expanded playbook
+PLAYBOOK.push(
+ // QUICK PASS
+ {cat:'quick',name:'Smash',type:'pass',desc:'Outside hitch with a corner route over it.',routes:{WR1:'hitch',WR2:'hitch',WR3:'corner6',TE:'flat',RB:'check'}},
+ {cat:'quick',name:'Spacing',type:'pass',desc:'Five receivers spread across the field at 5 yards.',routes:{WR1:'hitch',WR2:'spot',WR3:'spot',TE:'hitch',RB:'swing'}},
+ {cat:'quick',name:'Snag',type:'pass',desc:'Triangle read: snag, corner and flat.',routes:{WR1:'corner',WR2:'slant',WR3:'snag',TE:'flat',RB:'check'}},
+ {cat:'quick',name:'Speed Outs',type:'pass',desc:'Rounded outs. Ball out on the break.',routes:{WR1:'speedout',WR2:'speedout',WR3:'drag',TE:'stick',RB:'flat'}},
+ {cat:'quick',name:'Whip Route',type:'pass',desc:'Fake inside, whip back to the sideline.',routes:{WR1:'whip',WR2:'slant',WR3:'whip',TE:'stick',RB:'check'}},
+ {cat:'quick',name:'Arrow Flats',type:'pass',desc:'Backs and tight ends race to the flat.',routes:{WR1:'go',WR2:'hitch',WR3:'slant',TE:'arrow',RB:'arrow'}},
+ {cat:'quick',name:'Slant Flat',type:'pass',desc:'Classic two-man read on the outside.',routes:{WR1:'slant',WR2:'slant',WR3:'flat',TE:'flat',RB:'check'}},
+ {cat:'quick',name:'Texas Angle',type:'pass',desc:'Back breaks inside off the linebacker.',routes:{WR1:'go',WR2:'hitch',WR3:'quickout',TE:'stick',RB:'texas'}},
+ {cat:'quick',name:'WR Bubble',type:'pass',desc:'Outside receiver gets it behind the line.',routes:{WR1:'bubble',WR2:'hitch',WR3:'go',TE:'stick',RB:'check'}},
+ // MEDIUM PASS
+ {cat:'medium',name:'Levels',type:'pass',desc:'Dig over a drag. Read high to low.',routes:{WR1:'dig',WR2:'curl',WR3:'drag',TE:'seam',RB:'check'}},
+ {cat:'medium',name:'Flood',type:'pass',desc:'Three levels to one side: deep, middle, flat.',routes:{WR1:'go',WR2:'curl',WR3:'out',TE:'flat',RB:'block'}},
+ {cat:'medium',name:'Y-Cross',type:'pass',desc:'Tight end runs a deep cross behind the linebackers.',routes:{WR1:'post',WR2:'curl',WR3:'drag',TE:'over',RB:'flat'}},
+ {cat:'medium',name:'Zig Route',type:'pass',desc:'Slot zigs inside, then breaks back out.',routes:{WR1:'go',WR2:'curl',WR3:'zig',TE:'drag',RB:'check'}},
+ {cat:'medium',name:'Spot Concept',type:'pass',desc:'Receivers sit down in the soft spots of the zone.',routes:{WR1:'curl',WR2:'spot',WR3:'spot',TE:'seam',RB:'flat'}},
+ {cat:'medium',name:'Bench Routes',type:'pass',desc:'18-yard outs to the sideline.',routes:{WR1:'bench',WR2:'bench',WR3:'drag',TE:'curl',RB:'check'}},
+ {cat:'medium',name:'Drive',type:'pass',desc:'Shallow drag with a dig coming behind it.',routes:{WR1:'drag',WR2:'dig',WR3:'go',TE:'curl',RB:'flat'}},
+ {cat:'medium',name:'Hi-Lo Crossers',type:'pass',desc:'Two crossers at different depths.',routes:{WR1:'over',WR2:'drag',WR3:'curl',TE:'seam',RB:'check'}},
+ // LONG PASS
+ {cat:'long',name:'Slant & Go',type:'pass',desc:'Sell the slant, then take off deep.',routes:{WR1:'slantgo',WR2:'slant',WR3:'drag',TE:'curl',RB:'block'}},
+ {cat:'long',name:'Out & Up',type:'pass',desc:'Fake the out, run right past the corner.',routes:{WR1:'outup',WR2:'outup',WR3:'curl',TE:'drag',RB:'block'}},
+ {cat:'long',name:'Hitch & Go',type:'pass',desc:'Stop, freeze the corner, then go.',routes:{WR1:'hitchgo',WR2:'hitch',WR3:'seam',TE:'flat',RB:'check'}},
+ {cat:'long',name:'Skinny Posts',type:'pass',desc:'Thin posts that split the safeties.',routes:{WR1:'skinny',WR2:'skinny',WR3:'drag',TE:'curl',RB:'check'}},
+ {cat:'long',name:'Dagger',type:'pass',desc:'Seam clears the middle for a deep dig.',routes:{WR1:'dig',WR2:'curl',WR3:'seam',TE:'drag',RB:'check'}},
+ {cat:'long',name:'Double Posts',type:'pass',desc:'Two posts stacked on the same side.',routes:{WR1:'post',WR2:'curl',WR3:'skinny',TE:'drag',RB:'block'}},
+ {cat:'long',name:'TE Seam Shot',type:'pass',desc:'Tight end splits the safeties up the middle.',routes:{WR1:'curl',WR2:'curl',WR3:'out',TE:'seam',RB:'block'}},
+ {cat:'long',name:'PA Deep Over',type:'pass',pa:true,desc:'Fake the run, deep crosser behind the linebackers.',routes:{WR1:'over',WR2:'go',WR3:'curl',TE:'flat',RB:'block'}},
+ {cat:'long',name:'Hail Mary',type:'pass',desc:'Everyone to the end zone. Pray.',routes:{WR1:'fade',WR2:'fade',WR3:'seam',TE:'seam',RB:'block'}},
+ // INSIDE RUN
+ {cat:'inside',name:'Trap',type:'run',carrier:'RB',handT:0.45,path:[[-1,-1],[-1.5,6]],desc:'Let the tackle through, then trap him.'},
+ {cat:'inside',name:'Iso',type:'run',carrier:'RB',path:[[-2,-1],[-2.5,6]],desc:'Lead blocker isolates the linebacker.'},
+ {cat:'inside',name:'Duo',type:'run',carrier:'RB',path:[[1,-1],[1,3],[3,7]],desc:'Double teams up front, read the linebacker.'},
+ {cat:'inside',name:'Wham',type:'run',carrier:'RB',handT:0.45,path:[[2,-1],[1,6]],desc:'Tight end blindsides the defensive tackle.'},
+ {cat:'inside',name:'Delay Draw',type:'run',carrier:'RB',handT:1.25,path:[[0,-2],[1,6]],desc:'Wait for the rush, then hand it off late.'},
+ {cat:'inside',name:'QB Zone Read',type:'run',carrier:'QB',path:[[1,-2],[-2,1],[-3,6]],desc:'QB reads the end and pulls it inside.'},
+ {cat:'inside',name:'QB Counter',type:'run',carrier:'QB',path:[[2,-2],[-1,0],[-2,6]],desc:'QB steps right, cuts back left.'},
+ // OUTSIDE RUN
+ {cat:'outside',name:'Pin & Pull',type:'run',carrier:'RB',path:[[7,-2],[11,1],[12,6]],desc:'Linemen pin down and pull around the edge.'},
+ {cat:'outside',name:'Jet Sweep',type:'run',carrier:'WR1',handT:0.7,path:[[-10,-2],[0,-2],[12,-1],[15,5]],desc:'Receiver in motion takes it full speed.'},
+ {cat:'outside',name:'Pitch Right',type:'run',carrier:'RB',handT:0.3,path:[[10,-5],[15,0]],desc:'Quick pitch to the right side.'},
+ {cat:'outside',name:'Crack Toss',type:'run',carrier:'RB',handT:0.35,path:[[-9,-4],[-14,1]],desc:'Receiver cracks down, back races outside.'},
+ {cat:'outside',name:'Reverse',type:'run',carrier:'WR2',handT:1.2,path:[[8,-4],[-4,-5],[-13,-1],[-16,5]],desc:'Fake one way, receiver reverses field.'},
+ {cat:'outside',name:'Option Pitch',type:'run',carrier:'RB',handT:0.8,path:[[6,-4],[12,-2],[14,4]],desc:'QB attacks the edge, pitches late.'},
+ {cat:'outside',name:'QB Power Read',type:'run',carrier:'QB',path:[[-3,-2],[-9,1],[-11,5]],desc:'QB keeps it and follows blockers outside.'},
+ {cat:'outside',name:'QB Sprint Out',type:'run',carrier:'QB',path:[[-6,-4],[-12,0],[-13,5]],desc:'QB sprints to the edge and turns upfield.'}
 );
 function playHasYou(p){const pos=career.pos;if(pos==='QB')return p.carrier==='QB';if(p.type==='run')return p.carrier===(pos==='WR'?'WR1':'RB');const r=p.routes[pos==='WR'?'WR1':'RB'];return !!r&&r!=='block';}
 
