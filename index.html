@@ -110,6 +110,8 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 .pcTab{flex:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:8px 12px;font:800 13px system-ui,sans-serif;cursor:pointer}
 .pcTab.on{background:#ffb52e;border-color:#ffb52e;color:#2a1200}
 .scout{background:#ff6b6b;color:#fff;border-radius:5px;padding:1px 5px;font-size:9px;letter-spacing:1px}
+.pcGrp{max-width:820px;margin:10px auto 6px;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#ffd166}
+.pcGrp span{opacity:.6;margin-left:4px}
 .pcHint{text-align:center;font-size:13px;font-weight:800;color:#5cf08a;margin:-2px 0 8px}
 .you{background:#ffd166;color:#2a1200;border-radius:5px;padding:1px 5px;font-size:9px;letter-spacing:1px}
 .slot{display:flex;align-items:center;gap:12px}
@@ -424,6 +426,53 @@ PLAYBOOK.push(
  {cat:'outside',name:'QB Power Read',type:'run',carrier:'QB',path:[[-3,-2],[-9,1],[-11,5]],desc:'QB keeps it and follows blockers outside.'},
  {cat:'outside',name:'QB Sprint Out',type:'run',carrier:'QB',path:[[-6,-4],[-12,0],[-13,5]],desc:'QB sprints to the edge and turns upfield.'}
 );
+// even more plays
+PLAYBOOK.push(
+ // QUICK
+ {cat:'quick',grp:'Screens',name:'Tunnel Screen',type:'pass',desc:'Receiver comes back inside behind a wall of linemen.',routes:{WR1:'go',WR2:'bubble',WR3:'hitch',TE:'stick',RB:'check'}},
+ {cat:'quick',grp:'Screens',name:'Slot Screen',type:'pass',desc:'Slot catches it at the line with blockers out front.',routes:{WR1:'go',WR2:'slant',WR3:'bubble',TE:'flat',RB:'check'}},
+ {cat:'quick',grp:'Slants',name:'Double Slants',type:'pass',desc:'Stacked slants. Throw to the open one.',routes:{WR1:'slant',WR2:'hitch',WR3:'slant',TE:'stick',RB:'flat'}},
+ {cat:'quick',grp:'Slants',name:'Slant Bubble',type:'pass',desc:'Read the slot defender: slant or bubble.',routes:{WR1:'slant',WR2:'slant',WR3:'bubble',TE:'stick',RB:'check'}},
+ {cat:'quick',grp:'Hitches & Sits',name:'Quick Curls',type:'pass',desc:'Short curls that sit in front of the zone.',routes:{WR1:'snag',WR2:'snag',WR3:'spot',TE:'flat',RB:'swing'}},
+ {cat:'quick',grp:'Outs & Flats',name:'Flat 7',type:'pass',desc:'Quick out under a short corner.',routes:{WR1:'quickout',WR2:'corner6',WR3:'flat',TE:'stick',RB:'check'}},
+ // MEDIUM
+ {cat:'medium',grp:'Crossers',name:'Shallow Cross',type:'pass',desc:'Shallow crosser with a dig coming over it.',routes:{WR1:'drag',WR2:'dig',WR3:'curl',TE:'seam',RB:'flat'}},
+ {cat:'medium',grp:'Curls & Comebacks',name:'Curl Flat',type:'pass',desc:'Curl outside, flat underneath. High-low the corner.',routes:{WR1:'curl',WR2:'curl',WR3:'flat',TE:'drag',RB:'flat'}},
+ {cat:'medium',grp:'Curls & Comebacks',name:'Comeback Curl',type:'pass',desc:'Comebacks outside, curls inside.',routes:{WR1:'comeback',WR2:'curl',WR3:'curl',TE:'flat',RB:'check'}},
+ {cat:'medium',grp:'Outs & Sidelines',name:'Sail Out',type:'pass',desc:'Sail route over a 10-yard out.',routes:{WR1:'sail',WR2:'out',WR3:'out',TE:'flat',RB:'check'}},
+ {cat:'medium',grp:'Zone Beaters',name:'Mills',type:'pass',desc:'Post clears the safety for a dig underneath.',routes:{WR1:'post',WR2:'dig',WR3:'drag',TE:'curl',RB:'check'}},
+ {cat:'medium',grp:'Zone Beaters',name:'Seams & Curls',type:'pass',desc:'Seams stretch it, curls sit underneath.',routes:{WR1:'curl',WR2:'curl',WR3:'seam',TE:'seam',RB:'flat'}},
+ // LONG
+ {cat:'long',grp:'Verticals',name:'Go Seam',type:'pass',desc:'Outside go route with a seam inside it.',routes:{WR1:'go',WR2:'curl',WR3:'seam',TE:'drag',RB:'block'}},
+ {cat:'long',grp:'Posts & Overs',name:'Post Wheel',type:'pass',desc:'Post pulls the corner, back wheels up the sideline.',routes:{WR1:'post',WR2:'curl',WR3:'drag',TE:'seam',RB:'wheel'}},
+ {cat:'long',grp:'Posts & Overs',name:'Deep Post Dig',type:'pass',desc:'Deep post over a 12-yard dig.',routes:{WR1:'post',WR2:'dig',WR3:'seam',TE:'flat',RB:'block'}},
+ {cat:'long',grp:'Double Moves',name:'Sluggo',type:'pass',desc:'Slant-and-go on both sides.',routes:{WR1:'slantgo',WR2:'slantgo',WR3:'drag',TE:'curl',RB:'block'}},
+ {cat:'long',grp:'Double Moves',name:'Stutter Go',type:'pass',desc:'Hitch-and-go on both sides.',routes:{WR1:'hitchgo',WR2:'hitchgo',WR3:'spot',TE:'flat',RB:'block'}},
+ {cat:'long',grp:'Play Action',name:'PA Post',type:'pass',pa:true,desc:'Hard run fake, deep post behind the safeties.',routes:{WR1:'skinny',WR2:'post',WR3:'curl',TE:'drag',RB:'block'}},
+ {cat:'long',grp:'Play Action',name:'PA Seam',type:'pass',pa:true,desc:'Linebackers bite, tight end runs free up the seam.',routes:{WR1:'go',WR2:'curl',WR3:'drag',TE:'seam',RB:'block'}},
+ // INSIDE
+ {cat:'inside',grp:'Zone',name:'Split Zone',type:'run',carrier:'RB',path:[[1,-1],[-1,2],[-2,7]],desc:'Tight end crosses the formation, back cuts behind him.'},
+ {cat:'inside',grp:'Zone',name:'Mid Zone',type:'run',carrier:'RB',path:[[3,-1],[3.5,5]],desc:'Aim for the guard-tackle gap and press it.'},
+ {cat:'inside',grp:'Gap & Power',name:'Power O',type:'run',carrier:'RB',handT:0.5,path:[[-2.5,-1],[-3,5]],desc:'Pulling guard kicks out, back follows him in.'},
+ {cat:'inside',grp:'Gap & Power',name:'Counter Trey',type:'run',carrier:'RB',handT:0.7,path:[[2,-5],[-3,-1],[-3.5,6]],desc:'Two linemen pull the other way.'},
+ {cat:'inside',grp:'Draws & Delays',name:'Lead Draw',type:'run',carrier:'RB',handT:0.9,path:[[-1,-1],[-1,6]],desc:'Draw with the tight end leading through the hole.'},
+ {cat:'inside',grp:'Draws & Delays',name:'Shotgun Draw',type:'run',carrier:'RB',handT:1.1,path:[[1,-1],[1,7]],desc:'Linemen pass set, then the back takes off.'},
+ {cat:'inside',grp:'QB Runs',name:'QB Iso',type:'run',carrier:'QB',path:[[1.5,-1],[2,6]],desc:'QB runs behind a lead blocker up the middle.'},
+ // OUTSIDE
+ {cat:'outside',grp:'Tosses & Pitches',name:'Load Toss',type:'run',carrier:'RB',handT:0.35,path:[[-9,-4],[-12,0],[-13,5]],desc:'Toss left with a fullback leading.'},
+ {cat:'outside',grp:'Tosses & Pitches',name:'Quick Pitch Left',type:'run',carrier:'RB',handT:0.3,path:[[-10,-5],[-15,0]],desc:'Fast pitch to the left edge.'},
+ {cat:'outside',grp:'Sweeps',name:'Buck Sweep',type:'run',carrier:'RB',handT:0.45,path:[[8,-3],[12,1],[13,6]],desc:'Both guards pull and lead the way.'},
+ {cat:'outside',grp:'Sweeps',name:'Stretch Left',type:'run',carrier:'RB',path:[[-9,-2],[-12,3]],desc:'Wide zone left. Cut back if it\'s there.'},
+ {cat:'outside',grp:'Trick Plays',name:'Fake Reverse',type:'run',carrier:'RB',handT:0.5,path:[[-4,-2],[-11,0],[-12,6]],desc:'Fake the reverse, back runs the other way.'},
+ {cat:'outside',grp:'QB Runs',name:'QB Option Keep',type:'run',carrier:'QB',path:[[5,-2],[10,0],[12,5]],desc:'QB fakes the pitch and keeps it outside.'}
+);
+const GROUPS={original:['Your Starting Plays'],quick:['Screens','Slants','Hitches & Sits','Outs & Flats'],medium:['Crossers','Curls & Comebacks','Outs & Sidelines','Zone Beaters'],long:['Verticals','Posts & Overs','Double Moves','Play Action'],inside:['Zone','Gap & Power','Draws & Delays','QB Runs'],outside:['Tosses & Pitches','Sweeps','Trick Plays','QB Runs']};
+(function(){const M={'Quick Slants':'Slants','All Hitches':'Hitches & Sits','Bubble Screen':'Screens','Stick':'Hitches & Sits','Quick Outs':'Outs & Flats','Shallow Drag':'Slants','RB Screen':'Screens','Smash':'Outs & Flats','Spacing':'Hitches & Sits','Snag':'Hitches & Sits','Speed Outs':'Outs & Flats','Whip Route':'Outs & Flats','Arrow Flats':'Outs & Flats','Slant Flat':'Slants','Texas Angle':'Slants','WR Bubble':'Screens',
+ 'Mesh':'Crossers','Curls':'Curls & Comebacks','Dig Concept':'Crossers','Comebacks':'Curls & Comebacks','Deep Outs':'Outs & Sidelines','Wheel Route':'Outs & Sidelines','Levels':'Crossers','Flood':'Zone Beaters','Y-Cross':'Crossers','Zig Route':'Zone Beaters','Spot Concept':'Zone Beaters','Bench Routes':'Outs & Sidelines','Drive':'Crossers','Hi-Lo Crossers':'Crossers',
+ 'Four Verticals':'Verticals','Play Action Shot':'Play Action','Post-Corner':'Posts & Overs','Deep Crossers':'Posts & Overs','Fade Shots':'Verticals','PA Boot Sail':'Play Action','Slant & Go':'Double Moves','Out & Up':'Double Moves','Hitch & Go':'Double Moves','Skinny Posts':'Posts & Overs','Dagger':'Posts & Overs','Double Posts':'Posts & Overs','TE Seam Shot':'Verticals','PA Deep Over':'Play Action','Hail Mary':'Verticals',
+ 'Inside Zone':'Zone','Power':'Gap & Power','Dive':'Zone','Counter':'Gap & Power','Draw':'Draws & Delays','QB Sneak':'QB Runs','QB Draw':'QB Runs','QB Power':'QB Runs','Trap':'Gap & Power','Iso':'Gap & Power','Duo':'Zone','Wham':'Gap & Power','Delay Draw':'Draws & Delays','QB Zone Read':'QB Runs','QB Counter':'QB Runs',
+ 'Outside Toss':'Tosses & Pitches','Stretch':'Sweeps','Sweep Left':'Sweeps','End Around':'Trick Plays','QB Keeper':'QB Runs','QB Bootleg':'QB Runs','QB Speed Option':'QB Runs','Pin & Pull':'Sweeps','Jet Sweep':'Trick Plays','Pitch Right':'Tosses & Pitches','Crack Toss':'Tosses & Pitches','Reverse':'Trick Plays','Option Pitch':'Tosses & Pitches','QB Power Read':'QB Runs','QB Sprint Out':'QB Runs'};
+ PLAYBOOK.forEach(p=>{if(!p.grp)p.grp=p.cat==='original'?'Your Starting Plays':(M[p.name]||'More');});})();
 function playHasYou(p){const pos=career.pos;if(pos==='QB')return p.carrier==='QB';if(p.type==='run')return p.carrier===(pos==='WR'?'WR1':'RB');const r=p.routes[pos==='WR'?'WR1':'RB'];return !!r&&r!=='block';}
 
 let settings={drives:6,cam:'close',sound:true};
@@ -1238,8 +1287,8 @@ function showPlayCall(){
  const fgd=100-G.los+17,fgp=clamp(1.4-fgd*0.017,0.12,0.97);
  $('pc').innerHTML=`<div class="pcHead">${downStr()} · ${ballOn()}<span>Drive ${G.driveNo}/${G.drives}${G.ot?' (OT)':''}</span></div>
  ${(()=>{const so=sellOut();return so?`<div class="pcHint">${so==='run'?'🎯 The defense is selling out to stop the run. Passes and play action will be open.':'🎯 The defense expects the pass. Runs and draws will hit.'}</div>`:'';})()}
- <div class="pcTabs">${CATS.map(([k,l])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l}</button>`).join('')}</div>
- <div class="pcGrid">${PLAYBOOK.map((p,i)=>p.cat!==G.cat||(p.pos&&p.pos!==career.pos)?'':`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>
+ <div class="pcTabs">${CATS.map(([k,l])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l} <span style="opacity:.6">${PLAYBOOK.filter(p=>p.cat===k&&!(p.pos&&p.pos!==career.pos)).length}</span></button>`).join('')}</div>
+ ${(GROUPS[G.cat]||[]).concat(['More']).map(gname=>{const items=PLAYBOOK.map((p,i)=>[p,i]).filter(([p])=>p.cat===G.cat&&p.grp===gname&&!(p.pos&&p.pos!==career.pos));if(!items.length)return '';return `<div class="pcGrp">${gname} <span>${items.length}</span></div><div class="pcGrid">${items.map(([p,i])=>`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>`;}).join('')}
  ${G.down===4?`<div class="pcK"><button class="btn alt small" onclick="punt()">🦶 Punt</button>${fgd<=58?`<button class="btn alt small" onclick="kickFG()">🥅 Field Goal · ${fgd} yd (${Math.round(fgp*100)}%)</button>`:''}</div>`:''}`;
  $('pc').style.display='block';$('pc').scrollTop=0;
  setTip('');
