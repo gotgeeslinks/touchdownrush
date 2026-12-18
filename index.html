@@ -1292,7 +1292,7 @@ function updateScoreboard(){jumboScore();$('scA').textContent=G.you;$('scB').tex
 const pKey=p=>p.cat+'|'+p.name+'|'+(p.pos||'');
 const mine=p=>!(p.pos&&p.pos!==career.pos);
 function playCard(p,i){const fav=(career.favs||[]).includes(pKey(p));
- return `<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><button class="heart ${fav?'on':''}" onclick="toggleFav(${i},event)" aria-label="${fav?'Remove from':'Add to'} favorites">${fav?'❤':'♡'}</button><div class="pcTag">${sameCount(p)>=3?'<span class="scout" style="background:#7f1d1d">🔒 LOCKED</span> ':readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div>${(G.cat==='recent'||G.cat==='fav')?`<div class="pcCat">${(CATS.find(c=>c[0]===p.cat)||[])[1]||''}</div>`:''}</div>`;}
+ return `<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><button class="heart ${fav?'on':''}" onclick="toggleFav(${i},event)" aria-label="${fav?'Remove from':'Add to'} favorites">${fav?'❤':'♡'}</button><div class="pcTag">${readOf(p)>=0.35||sameCount(p)>=3?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div>${(G.cat==='recent'||G.cat==='fav')?`<div class="pcCat">${(CATS.find(c=>c[0]===p.cat)||[])[1]||''}</div>`:''}</div>`;}
 function toggleFav(i,ev){ev.stopPropagation();ev.preventDefault();const k=pKey(PLAYBOOK[i]);career.favs=career.favs||[];const j=career.favs.indexOf(k);if(j>=0)career.favs.splice(j,1);else career.favs.push(k);save();const st=$('pc').scrollTop;showPlayCall();$('pc').scrollTop=st;}
 function showPlayCall(){
  updateScoreboard();
@@ -1331,8 +1331,7 @@ function choosePlay(i){const p=PLAYBOOK[i];G.lastPlay=i;$('pc').style.display='n
  G.hist=G.hist||[];G.hist.push({name:p.name,cat:p.cat,type:p.type});
  const lock=sameCount(p)>=4;
  setupPlay(p,false,read,sell,lock);
- if(lock)toast('🔒 They\'ve got this play figured out. Every defender knows exactly where you\'re going.',2600);
- else if(read>=0.45)toast('🔎 The defense has seen this play. They\'re ready for it.',2200);
+ if(lock||read>=0.45)toast('🔎 The defense has seen this play. They\'re ready for it.',2200);
  else if(sell&&sell!==p.type)toast(sell==='run'?'🎯 Defense is crowding the box for the run. Make them pay!':'🎯 Defense is dropping back for the pass. Run it at them!',2200);
 }
 function kickFG(){const d=100-G.los+17,p=clamp(1.4-d*0.017,0.12,0.97),ok=Math.random()<p;if(ok){G.you+=3;sfx.cheer();}driveOver(ok?'fg':'fgmiss',d);}
