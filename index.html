@@ -481,7 +481,10 @@ const GROUPS={original:['Your Starting Plays'],quick:['Screens','Slants','Hitche
  'Four Verticals':'Verticals','Play Action Shot':'Play Action','Post-Corner':'Posts & Overs','Deep Crossers':'Posts & Overs','Fade Shots':'Verticals','PA Boot Sail':'Play Action','Slant & Go':'Double Moves','Out & Up':'Double Moves','Hitch & Go':'Double Moves','Skinny Posts':'Posts & Overs','Dagger':'Posts & Overs','Double Posts':'Posts & Overs','TE Seam Shot':'Verticals','PA Deep Over':'Play Action','Hail Mary':'Verticals',
  'Inside Zone':'Zone','Power':'Gap & Power','Dive':'Zone','Counter':'Gap & Power','Draw':'Draws & Delays','QB Sneak':'QB Runs','QB Draw':'QB Runs','QB Power':'QB Runs','Trap':'Gap & Power','Iso':'Gap & Power','Duo':'Zone','Wham':'Gap & Power','Delay Draw':'Draws & Delays','QB Zone Read':'QB Runs','QB Counter':'QB Runs',
  'Outside Toss':'Tosses & Pitches','Stretch':'Sweeps','Sweep Left':'Sweeps','End Around':'Trick Plays','QB Keeper':'QB Runs','QB Bootleg':'QB Runs','QB Speed Option':'QB Runs','Pin & Pull':'Sweeps','Jet Sweep':'Trick Plays','Pitch Right':'Tosses & Pitches','Crack Toss':'Tosses & Pitches','Reverse':'Trick Plays','Option Pitch':'Tosses & Pitches','QB Power Read':'QB Runs','QB Sprint Out':'QB Runs'};
- PLAYBOOK.forEach(p=>{if(!p.grp)p.grp=p.cat==='original'?'Your Starting Plays':(M[p.name]||'More');});})();
+ PLAYBOOK.forEach(p=>{if(!p.grp)p.grp=p.cat==='original'?'Your Starting Plays':(M[p.name]||'More');});
+ // the category the defense tracks: original plays count as the matching regular play type
+ const OC={'Slant':'quick','Go Route':'long','Post':'long','Curl':'medium','Out':'medium','End Around':'outside'};
+ PLAYBOOK.forEach(p=>{p.tcat=p.cat!=='original'?p.cat:(OC[p.name]||(PLAYBOOK.find(q=>q.cat!=='original'&&q.name===p.name)||{}).cat||(p.type==='run'?'inside':'medium'));});})();
 function playHasYou(p){const pos=career.pos;if(pos==='QB')return p.carrier==='QB';if(p.type==='run')return p.carrier===(pos==='WR'?'WR1':'RB');const r=p.routes[pos==='WR'?'WR1':'RB'];return !!r&&r!=='block';}
 
 let settings={drives:6,cam:'close',sound:true};
@@ -1322,13 +1325,13 @@ function showPlayCall(){
  setTip('');
 }
 /* ---- defense adapts to your tendencies ---- */
-function readOf(p){const h=(G.hist||[]).slice(-8);const same=h.filter(x=>x.name===p.name).length,cat=h.filter(x=>x.cat===p.cat).length;return clamp(same*0.22+cat*0.1-0.1,0,0.9);}
+function readOf(p){const h=(G.hist||[]).slice(-8);const same=h.filter(x=>x.name===p.name).length,cat=h.filter(x=>x.cat===(p.tcat||p.cat)).length;return clamp(same*0.22+cat*0.1-0.1,0,0.9);}
 function sameCount(p){return (G.hist||[]).slice(-8).filter(x=>x.name===p.name).length;}
 function sellOut(){const h=(G.hist||[]).slice(-6);if(h.length<4)return null;const runs=h.filter(x=>x.type==='run').length/h.length;return runs>=0.67?'run':runs<=0.2?'pass':null;}
 function choosePlay(i){const p=PLAYBOOK[i];G.lastPlay=i;$('pc').style.display='none';
  {const k=pKey(p);career.recent=(career.recent||[]).filter(x=>x!==k);career.recent.unshift(k);career.recent=career.recent.slice(0,12);}
  const read=readOf(p),sell=sellOut();
- G.hist=G.hist||[];G.hist.push({name:p.name,cat:p.cat,type:p.type});
+ G.hist=G.hist||[];G.hist.push({name:p.name,cat:p.tcat||p.cat,type:p.type});
  const lock=sameCount(p)>=4;
  setupPlay(p,false,read,sell,lock);
  if(lock||read>=0.45)toast('🔎 The defense has seen this play. They\'re ready for it.',2200);
