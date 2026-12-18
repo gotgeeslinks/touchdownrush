@@ -88,9 +88,9 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 .pcCard{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:10px;cursor:pointer;position:relative}
 .pcCard:active{transform:scale(.97)}
 .pcCard.run{border-color:rgba(92,240,138,.45)}.pcCard.pass{border-color:rgba(96,165,250,.5)}
-.pcT{font-weight:900;font-size:15px}
+.pcT{font-weight:900;font-size:15px;padding-right:30px;margin-top:6px}
 .pcD{font-size:11px;opacity:.75;margin-top:3px;line-height:1.3}
-.pcTag{position:absolute;top:8px;right:8px;font-size:9px;font-weight:900;letter-spacing:1px;opacity:.7}
+.pcTag{position:absolute;top:10px;right:44px;font-size:9px;font-weight:900;letter-spacing:1px;opacity:.7}
 .pcK{display:flex;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);pointer-events:auto;padding:16px}
 .modal.show{display:flex}
@@ -110,6 +110,15 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 .pcTab{flex:none;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:8px 12px;font:800 13px system-ui,sans-serif;cursor:pointer}
 .pcTab.on{background:#ffb52e;border-color:#ffb52e;color:#2a1200}
 .scout{background:#ff6b6b;color:#fff;border-radius:5px;padding:1px 5px;font-size:9px;letter-spacing:1px}
+.pcSubs{display:flex;gap:6px;overflow-x:auto;max-width:820px;margin:0 auto 10px;padding-bottom:2px}
+.pcSub{flex:none;background:transparent;border:2px solid rgba(255,209,102,.35);color:#ffd166;border-radius:20px;padding:6px 12px;font:800 12px system-ui,sans-serif;cursor:pointer}
+.pcSub.on{background:#ffd166;color:#2a1200;border-color:#ffd166}
+.pcSub span{opacity:.6}
+.heart{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;font-size:17px;line-height:32px;cursor:pointer;padding:0;z-index:1}
+.heart.on{color:#ff3b5c;background:rgba(255,59,92,.15);text-shadow:0 0 10px rgba(255,59,92,.8)}
+.heart:active{transform:scale(1.2)}
+.pcCat{font-size:10px;opacity:.55;margin-top:4px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.pcEmpty{text-align:center;opacity:.7;padding:24px 10px;font-weight:700}
 .pcGrp{max-width:820px;margin:10px auto 6px;font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#ffd166}
 .pcGrp span{opacity:.6;margin-left:4px}
 .pcHint{text-align:center;font-size:13px;font-weight:800;color:#5cf08a;margin:-2px 0 8px}
@@ -1280,15 +1289,34 @@ function quarter(){if(G.ot)return 'OT';return 'Q'+Math.min(4,Math.ceil(G.driveNo
 function ballOn(l){l=l===undefined?G.los:l;return l<50?`OWN ${l}`:l===50?'MIDFIELD':`OPP ${100-l}`;}
 function downStr(){return `${ord(G.down)} & ${G.los+G.toGo>=100?'Goal':G.toGo}`;}
 function updateScoreboard(){jumboScore();$('scA').textContent=G.you;$('scB').textContent=G.them;$('sbQ').textContent=`${quarter()} · ${ballOn()}`;$('sbDD').textContent=downStr();}
+const pKey=p=>p.cat+'|'+p.name+'|'+(p.pos||'');
+const mine=p=>!(p.pos&&p.pos!==career.pos);
+function playCard(p,i){const fav=(career.favs||[]).includes(pKey(p));
+ return `<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><button class="heart ${fav?'on':''}" onclick="toggleFav(${i},event)" aria-label="${fav?'Remove from':'Add to'} favorites">${fav?'❤':'♡'}</button><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div>${(G.cat==='recent'||G.cat==='fav')?`<div class="pcCat">${(CATS.find(c=>c[0]===p.cat)||[])[1]||''}</div>`:''}</div>`;}
+function toggleFav(i,ev){ev.stopPropagation();ev.preventDefault();const k=pKey(PLAYBOOK[i]);career.favs=career.favs||[];const j=career.favs.indexOf(k);if(j>=0)career.favs.splice(j,1);else career.favs.push(k);save();const st=$('pc').scrollTop;showPlayCall();$('pc').scrollTop=st;}
 function showPlayCall(){
  updateScoreboard();
- if(!G.cat)G.cat=career.pos==='QB'?'quick':career.pos==='RB'?'inside':'medium';
+ if(!G.cat)G.cat=(career.favs&&career.favs.length)?'fav':career.pos==='QB'?'quick':career.pos==='RB'?'inside':'medium';
+ G.grpSel=G.grpSel||{};
  if(!P||P.phase!=='pre')setupPlay(PLAYBOOK[Math.max(0,G.lastPlay)],true);
  const fgd=100-G.los+17,fgp=clamp(1.4-fgd*0.017,0.12,0.97);
+ const byKey=k=>PLAYBOOK.findIndex(p=>pKey(p)===k);
+ const TABS=[['recent','🕘 Recents',(career.recent||[]).map(byKey).filter(i=>i>=0&&mine(PLAYBOOK[i])).length],['fav','❤ Favorites',(career.favs||[]).map(byKey).filter(i=>i>=0&&mine(PLAYBOOK[i])).length]].concat(CATS.map(([k,l])=>[k,l,PLAYBOOK.filter(p=>p.cat===k&&mine(p)).length]));
+ let body='';
+ if(G.cat==='recent'||G.cat==='fav'){
+  const idx=(G.cat==='recent'?(career.recent||[]):(career.favs||[])).map(byKey).filter(i=>i>=0&&mine(PLAYBOOK[i]));
+  body=idx.length?`<div class="pcGrid">${idx.map(i=>playCard(PLAYBOOK[i],i)).join('')}</div>`:`<div class="pcEmpty">${G.cat==='recent'?'Plays you call will show up here.':'Tap the ♡ on any play to add it to your favorites.'}</div>`;
+ } else {
+  const groups=(GROUPS[G.cat]||[]).concat(['More']).filter(g=>PLAYBOOK.some(p=>p.cat===G.cat&&p.grp===g&&mine(p)));
+  let sel=G.grpSel[G.cat];if(!groups.includes(sel))sel=G.grpSel[G.cat]=groups[0];
+  const items=PLAYBOOK.map((p,i)=>[p,i]).filter(([p])=>p.cat===G.cat&&p.grp===sel&&mine(p));
+  body=`${groups.length>1?`<div class="pcSubs">${groups.map(g=>`<button class="pcSub ${g===sel?'on':''}" onclick="G.grpSel[G.cat]='${g.replace(/'/g,"\\'")}';showPlayCall()">${g} <span>${PLAYBOOK.filter(p=>p.cat===G.cat&&p.grp===g&&mine(p)).length}</span></button>`).join('')}</div>`:''}
+  <div class="pcGrid">${items.map(([p,i])=>playCard(p,i)).join('')}</div>`;
+ }
  $('pc').innerHTML=`<div class="pcHead">${downStr()} · ${ballOn()}<span>Drive ${G.driveNo}/${G.drives}${G.ot?' (OT)':''}</span></div>
  ${(()=>{const so=sellOut();return so?`<div class="pcHint">${so==='run'?'🎯 The defense is selling out to stop the run. Passes and play action will be open.':'🎯 The defense expects the pass. Runs and draws will hit.'}</div>`:'';})()}
- <div class="pcTabs">${CATS.map(([k,l])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l} <span style="opacity:.6">${PLAYBOOK.filter(p=>p.cat===k&&!(p.pos&&p.pos!==career.pos)).length}</span></button>`).join('')}</div>
- ${(GROUPS[G.cat]||[]).concat(['More']).map(gname=>{const items=PLAYBOOK.map((p,i)=>[p,i]).filter(([p])=>p.cat===G.cat&&p.grp===gname&&!(p.pos&&p.pos!==career.pos));if(!items.length)return '';return `<div class="pcGrp">${gname} <span>${items.length}</span></div><div class="pcGrid">${items.map(([p,i])=>`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>`;}).join('')}
+ <div class="pcTabs">${TABS.map(([k,l,n])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l} <span style="opacity:.6">${n}</span></button>`).join('')}</div>
+ ${body}
  ${G.down===4?`<div class="pcK"><button class="btn alt small" onclick="punt()">🦶 Punt</button>${fgd<=58?`<button class="btn alt small" onclick="kickFG()">🥅 Field Goal · ${fgd} yd (${Math.round(fgp*100)}%)</button>`:''}</div>`:''}`;
  $('pc').style.display='block';$('pc').scrollTop=0;
  setTip('');
@@ -1297,6 +1325,7 @@ function showPlayCall(){
 function readOf(p){const h=(G.hist||[]).slice(-8);const same=h.filter(x=>x.name===p.name).length,cat=h.filter(x=>x.cat===p.cat).length;return clamp(same*0.22+cat*0.1-0.1,0,0.9);}
 function sellOut(){const h=(G.hist||[]).slice(-6);if(h.length<4)return null;const runs=h.filter(x=>x.type==='run').length/h.length;return runs>=0.67?'run':runs<=0.2?'pass':null;}
 function choosePlay(i){const p=PLAYBOOK[i];G.lastPlay=i;$('pc').style.display='none';
+ {const k=pKey(p);career.recent=(career.recent||[]).filter(x=>x!==k);career.recent.unshift(k);career.recent=career.recent.slice(0,12);}
  const read=readOf(p),sell=sellOut();
  G.hist=G.hist||[];G.hist.push({name:p.name,cat:p.cat,type:p.type});
  setupPlay(p,false,read,sell);
