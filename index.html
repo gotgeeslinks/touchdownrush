@@ -299,7 +299,7 @@ const ROUTES={
  check:s=>[[s*3,3],[s*4,6]]
 };
 const ROUTE_DELAY={check:0.9,screen:0.45,wheel:0.15,bubble:0};
-const CATS=[['quick','Quick Pass'],['medium','Medium Pass'],['long','Long Pass'],['inside','Inside Run'],['outside','Outside Run']];
+const CATS=[['original','Original'],['quick','Quick Pass'],['medium','Medium Pass'],['long','Long Pass'],['inside','Inside Run'],['outside','Outside Run']];
 const PLAYBOOK=[
  // QUICK PASS
  {cat:'quick',name:'Quick Slants',type:'pass',desc:'Fast inside breaks. Get it out quick.',routes:{WR1:'slant',WR2:'slant',WR3:'quickout',TE:'stick',RB:'flat'}},
@@ -341,6 +341,26 @@ const PLAYBOOK=[
  {cat:'outside',name:'QB Bootleg',type:'run',carrier:'QB',path:[[5,-3],[11,2]],desc:'QB rolls right and turns it up.'},
  {cat:'outside',name:'QB Speed Option',type:'run',carrier:'QB',path:[[8,-2],[13,3]],desc:'QB races to the edge.'}
 ];
+// the plays the game started with, one set per position
+PLAYBOOK.push(
+ {cat:'original',pos:'QB',name:'Quick Slants',type:'pass',desc:'Fast inside breaks. Get it out quick.',routes:{WR1:'slant',WR2:'slant',WR3:'out',TE:'curl',RB:'flat'}},
+ {cat:'original',pos:'QB',name:'Four Verticals',type:'pass',desc:'Everybody goes deep. Big play or bust.',routes:{WR1:'go',WR2:'go',WR3:'seam',TE:'seam',RB:'check'}},
+ {cat:'original',pos:'QB',name:'Mesh',type:'pass',desc:'Crossing routes underneath the defense.',routes:{WR1:'dig',WR2:'cross',WR3:'drag',TE:'curl',RB:'flat'}},
+ {cat:'original',pos:'QB',name:'Play Action Shot',type:'pass',pa:true,desc:'Fake the run, then hit a deep post.',routes:{WR1:'post',WR2:'corner',WR3:'curl',TE:'drag',RB:'block'}},
+ {cat:'original',pos:'QB',name:'Inside Zone',type:'run',carrier:'RB',path:[[1.5,-1],[2,4]],desc:'Hand it off to your running back.'},
+ {cat:'original',pos:'QB',name:'QB Keeper',type:'run',carrier:'QB',path:[[-4,-2],[-7,3]],desc:'Keep it and run it yourself!'},
+ {cat:'original',pos:'RB',name:'Inside Zone',type:'run',carrier:'RB',path:[[1.5,-1],[2,4]],desc:'Downhill run between the tackles.'},
+ {cat:'original',pos:'RB',name:'Outside Toss',type:'run',carrier:'RB',handT:0.35,path:[[8,-4],[13,1]],desc:'Get the pitch and race the edge.'},
+ {cat:'original',pos:'RB',name:'Counter',type:'run',carrier:'RB',handT:0.6,path:[[-1.5,-6],[-4,-1.5],[-4,5]],desc:'Step one way, cut back the other.'},
+ {cat:'original',pos:'RB',name:'RB Screen',type:'pass',screen:true,desc:'Linemen release to block for you.',routes:{WR1:'go',WR2:'go',WR3:'curl',TE:'block',RB:'screen'}},
+ {cat:'original',pos:'RB',name:'Wheel Route',type:'pass',desc:'Swing out, then turn it up the sideline.',routes:{WR1:'post',WR2:'curl',WR3:'drag',TE:'seam',RB:'wheel'}},
+ {cat:'original',pos:'WR',name:'Slant',type:'pass',desc:'Quick break inside. Catch it in traffic.',routes:{WR1:'slant',WR2:'curl',WR3:'out',TE:'seam',RB:'flat'}},
+ {cat:'original',pos:'WR',name:'Go Route',type:'pass',desc:'Pure speed. Beat your man deep.',routes:{WR1:'go',WR2:'curl',WR3:'drag',TE:'curl',RB:'check'}},
+ {cat:'original',pos:'WR',name:'Post',type:'pass',desc:'Up the field, then break for the middle.',routes:{WR1:'post',WR2:'out',WR3:'curl',TE:'drag',RB:'flat'}},
+ {cat:'original',pos:'WR',name:'Curl',type:'pass',desc:'Sell deep, stop and come back.',routes:{WR1:'curl',WR2:'go',WR3:'seam',TE:'flat',RB:'check'}},
+ {cat:'original',pos:'WR',name:'Out',type:'pass',desc:'Break to the sideline for the catch.',routes:{WR1:'out',WR2:'slant',WR3:'go',TE:'curl',RB:'flat'}},
+ {cat:'original',pos:'WR',name:'End Around',type:'run',carrier:'WR1',handT:1.05,path:[[-8,-3.5],[3,-4],[12,-1],[14,6]],desc:'Take the handoff on a sweep.'}
+);
 function playHasYou(p){const pos=career.pos;if(pos==='QB')return p.carrier==='QB';if(p.type==='run')return p.carrier===(pos==='WR'?'WR1':'RB');const r=p.routes[pos==='WR'?'WR1':'RB'];return !!r&&r!=='block';}
 
 let settings={drives:6,cam:'close',sound:true};
@@ -1156,7 +1176,7 @@ function showPlayCall(){
  $('pc').innerHTML=`<div class="pcHead">${downStr()} · ${ballOn()}<span>Drive ${G.driveNo}/${G.drives}${G.ot?' (OT)':''}</span></div>
  ${(()=>{const so=sellOut();return so?`<div class="pcHint">${so==='run'?'🎯 The defense is selling out to stop the run. Passes and play action will be open.':'🎯 The defense expects the pass. Runs and draws will hit.'}</div>`:'';})()}
  <div class="pcTabs">${CATS.map(([k,l])=>`<button class="pcTab ${G.cat===k?'on':''}" onclick="G.cat='${k}';showPlayCall()">${l}</button>`).join('')}</div>
- <div class="pcGrid">${PLAYBOOK.map((p,i)=>p.cat!==G.cat?'':`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>
+ <div class="pcGrid">${PLAYBOOK.map((p,i)=>p.cat!==G.cat||(p.pos&&p.pos!==career.pos)?'':`<div class="pcCard ${p.type}" onclick="choosePlay(${i})"><div class="pcTag">${readOf(p)>=0.35?'<span class="scout">🔎 SCOUTED</span> ':''}${playHasYou(p)?'<span class="you">YOU</span>':''}</div><div class="pcT">${p.name}${G.lastPlay===i?' ↺':''}</div><div class="pcD">${p.desc}</div></div>`).join('')}</div>
  ${G.down===4?`<div class="pcK"><button class="btn alt small" onclick="punt()">🦶 Punt</button>${fgd<=58?`<button class="btn alt small" onclick="kickFG()">🥅 Field Goal · ${fgd} yd (${Math.round(fgp*100)}%)</button>`:''}</div>`:''}`;
  $('pc').style.display='block';$('pc').scrollTop=0;
  setTip('');
