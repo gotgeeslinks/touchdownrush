@@ -1417,13 +1417,13 @@ function setupPlay(play,preview,read,sell,lock){
  P.O.forEach(e=>e.spd=ob*om[e.role]);P.D.forEach(e=>e.spd=db*dm[e.role]);
  P.user.spd=6.1+career.attrs.spd*0.036;
  const bf=blockFactor();
- [[0,0],[1,1],[3,2],[4,3]].forEach(([o,d])=>{ol[o].eng=dl[d];dl[d].blocker=ol[o];dl[d].blockT=(run?rand(0.7,2.2)*bf*(1-0.45*(read||0))*(sell==='run'?0.8:sell==='pass'?1.3:1):play.screen?rand(0.7,1.1):rand(1.3,3.0)*bf*(sell==='pass'?0.85:1)*(1-0.25*(read||0)));});
+ [[0,0],[1,1],[3,2],[4,3]].forEach(([o,d])=>{ol[o].eng=dl[d];dl[d].blocker=ol[o];dl[d].blockT=(run?rand(0.7,2.2)*bf*(1-0.55*(read||0))*(sell==='run'?0.8:sell==='pass'?1.3:1):play.screen?rand(0.7,1.1):rand(1.3,3.0)*bf*(sell==='pass'?0.85:1)*(1-0.25*(read||0)));});
  cb[0].man=wr1;cb[1].man=wr2;lb[0].man=wr3;lb[1].man=rb;lb[2].man=te;
- if(lock){const sp=P.D.filter(d=>d.role==='S')[1];if(sp){sp.spy=true;sp.y=los+6;sp.x=0;sp.sx=0;}}
+ if(lock){lb[1].spy=true;lb[1].man=null;const sR=P.D.filter(d=>d.role==='S')[1];if(sR)sR.man=rb;}
  P.zone=!lock&&!run&&((read||0)>0.4?(play.cat==='long'?true:play.cat==='quick'?false:Math.random()<0.5):Math.random()<0.45);
  lb.forEach((d,i)=>{d.zx=[-9,0,9][i];d.zy=los+6;});
  if(!lock){if(!run&&Math.random()<0.3+(read||0)*0.3+(sell==='pass'?0.15:0))lb[1].blitz=true;if(!run&&Math.random()<0.12)lb[pick([0,2])].blitz=true;}
- P.D.forEach(d=>d.delay=lock?0:{DL:0,LB:0.3,CB:0.6,S:0.55}[d.role]*(run?(1-0.6*(read||0))*(sell==='run'?0.7:sell==='pass'?1.5:1):1));
+ P.D.forEach(d=>d.delay=lock?0:{DL:0,LB:0.3,CB:0.6,S:0.55}[d.role]*(run?(1-0.75*(read||0))*(sell==='run'?0.7:sell==='pass'?1.5:1):1));
  guideGroup=new THREE.Group();lineGroup=new THREE.Group();
  if(!run){
   for(const role in play.routes){
@@ -1570,9 +1570,9 @@ function aiCarrier(e,dt){
  seek(e,tx,ty,1,dt);
 }
 function lagPos(r,L){const h=r.hist;if(!h||!h.length)return [r.x,r.y,r.vx,r.vy];const t=P.t-L;for(const q of h)if(q[0]>=t)return [q[1],q[2],q[3],q[4]];const q=h[h.length-1];return [q[1],q[2],q[3],q[4]];}
-function coverLag(d){if(P.lock)return 0;const base=d.role==='CB'?0.17:d.role==='S'?0.2:0.24;let l=base+clamp((80-G.oppRating)*0.004,0,0.14);l*=1-0.55*(P.read||0);if(P.sell==='run')l*=1.9;return l;}
+function coverLag(d){if(P.lock)return 0;const base=d.role==='CB'?0.17:d.role==='S'?0.2:0.24;let l=base+clamp((80-G.oppRating)*0.004,0,0.14);l*=1-0.7*(P.read||0);if(P.sell==='run')l*=1.9;return l;}
 function cover(d,r,dt,mul){let [x,y,vx,vy]=lagPos(r,coverLag(d));const cush=y<d.y-0.5?1.0:0.1;
- if(P.read>0.3&&r.route&&r.ri<r.route.length){const w=P.lock?r.route[Math.min(r.ri+1,r.route.length-1)]:r.route[r.ri],k=P.lock?0.95:Math.min(0.75,P.read*0.85);x+=(w[0]-x)*k;y+=(w[1]-y)*k;vx*=1-k;vy*=1-k;}
+ if(P.lock&&r.route&&r.ri<r.route.length){const w=P.lock?r.route[Math.min(r.ri+1,r.route.length-1)]:r.route[r.ri],k=P.lock?0.95:Math.min(0.8,P.read*1.0);x+=(w[0]-x)*k;y+=(w[1]-y)*k;vx*=1-k;vy*=1-k;}
  seek(d,x+vx*0.2,y+vy*0.2+cush,mul,dt);}
 function zoneDef(d,dt){
  const los=P.los;
@@ -1590,7 +1590,7 @@ function aiDef(d,dt){
  if(d.shedT>0)d.shedT-=dt;
  if(d.spy&&!P.thrown&&d.blockT<=0){const q=P.qb;if(C===q&&(P.qbRun||(p.type==='run'&&p.carrier==='QB'&&P.handed))){pursue(d,q,dt,1.05);return;}if(P.runPhase&&C){pursue(d,C,dt);return;}seek(d,q.x,P.los+4,1,dt);return;}
  if(d.blockT>0){d.blockT-=dt;const tg=C||qb;seek(d,tg.x,tg.y,P.runPhase?0.12:0.26,dt);if(d.blockT<=0)d.blocker=null;return;}
- if(B.state==='air'&&P.t-P.throwT>(P.lock?0.12:0.5)){const dd=Math.hypot(B.tx-d.x,B.ty-d.y);if(dd<(P.lock?7.5:4.2)){seek(d,B.tx,B.ty,P.lock?1.02:0.82,dt);return;}}
+ if(B.state==='air'&&P.t-P.throwT>(P.lock?0.12:0.5-0.3*(P.read||0))){const dd=Math.hypot(B.tx-d.x,B.ty-d.y);if(dd<(P.lock?7.5:4.2+2.5*(P.read||0))){seek(d,B.tx,B.ty,P.lock?1.02:0.82+0.12*(P.read||0),dt);return;}}
  if(P.runPhase&&C&&P.t>=P.runT+d.delay){pursue(d,C,dt);return;}
  switch(d.role){
   case 'DL':pursue(d,C||qb,dt,0.95);break;
@@ -1602,13 +1602,13 @@ function aiDef(d,dt){
    if(d.man&&d.man.route)cover(d,d.man,dt,0.94);else seek(d,clamp((C||qb).x,-8,8),P.los+5,0.7,dt);
    break;
   case 'CB':if(P.zone){zoneDef(d,dt);break;}cover(d,d.man,dt,P.lock?1.08:0.97);break;
-  case 'S':{if(P.zone){zoneDef(d,dt);break;}let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(r.y>dy&&Math.abs(r.x-d.sx)<16){dy=r.y;deep=r;}}
+  case 'S':{if(P.zone){zoneDef(d,dt);break;}if(P.lock&&d.man&&d.man.route){cover(d,d.man,dt,1.02);break;}let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(r.y>dy&&Math.abs(r.x-d.sx)<16){dy=r.y;deep=r;}}
    const cheat=P.sell==='run',ty=Math.max(P.los+(cheat?7:11),(deep?deep.y:0)+(cheat?0.5:4)),tx=deep?deep.x*0.7+d.sx*0.3:d.sx;seek(d,tx,ty,0.92,dt);break;}
  }
 }
 function tryTackle(d,c){
  d.tackleCD=0.55;
- let p=0.79+(G.oppRating-65)*0.004+(P.lock?0.12:0);
+ let p=0.79+(G.oppRating-65)*0.004+(P.lock?0.12:(P.read||0)*0.07);
  if(c.isUser){const a=career.attrs;p-=(a.agi-50)*0.0025+(a.str-50)*0.002;if(c.jukeT>0)p-=0.1+a.agi*0.0025;if(c.trucking)p-=0.16+a.str*0.005;}
  else p-=(G.teamRating-65)*0.004;
  const sack=c.role==='QB'&&P.play.type==='pass'&&!P.thrown&&!P.qbRun;
@@ -1653,11 +1653,11 @@ function resolvePass(){
  if(r.isUser){const k=P.catchPress;P.catchMiss=!k;if(!k)cp-=0.22;else if(k.rem<=0.22){cp+=0.02;dpen=0.6;}else if(k.rem>0.45)cp-=0.12;}
  if(dr>1.2)cp-=(dr-1.2)*0.3;
  // covered receiver: low chance, better with accuracy (precise ball placement)
- const pen=dd<2.4?clamp((2.4-dd)/2.4*(dd<dr?1.15:1),0,1):0;
+ const pen=dd<2.4?clamp((2.4-dd)/2.4*(dd<dr?1.15:1)*(1+0.3*(P.read||0)),0,1):0;
  cp*=Math.max(0,1-pen*(1.44-0.82*acc)*dpen);
  cp=clamp(cp,0.04,0.97);
  if(Math.random()<cp){B.state='held';B.holder=r;P.caught=true;P.runPhase=true;P.runT=P.t;P.D.forEach(d=>d.delay=0.15);sfx.catch();fxCatch(r);if(pen>0.5){slowT=0.45;slowScale=0.35;}if(r.isUser)flash(pen>0.5?'CONTESTED CATCH!':'CAUGHT IT!');else if(pen>0.5&&B.byUser)flash('DIME! THROUGH COVERAGE');if(r.y>=100)return endPlay('td',100);return;}
- if(pen>0.35&&Math.random()<pen*(0.34-0.24*acc)*(P.lock?1.8:1))return endPlay('int');
+ if(pen>0.35&&Math.random()<pen*(0.34-0.24*acc)*(P.lock?1.8:1+0.6*(P.read||0)))return endPlay('int');
  return endPlay('inc',r.isUser&&pen<0.5?'drop':pen>0.3?'defended':'');
 }
 function endPlay(kind,y){
