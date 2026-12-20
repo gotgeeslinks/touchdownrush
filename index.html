@@ -154,7 +154,7 @@ body.touch #ctl kbd{min-width:62px;font-size:10px}
 body.touch #tip{display:none!important}
 body:not(.touch) #acts,body:not(.touch) #joyZone{display:none!important}
 body:not(.touch) #snapBtn{left:auto;right:20px;transform:none}
-.ab2.s{background:rgba(59,130,246,.9)}.ab2.s.on,.ab2.t.on{outline:4px solid #fff}
+.ab2.sp{background:rgba(147,51,234,.92)}.ab2.s{background:rgba(59,130,246,.9)}.ab2.s.on,.ab2.t.on{outline:4px solid #fff}
 .ab2.ca{background:rgba(255,209,102,.97);color:#2a1200;width:110px;height:110px;font-size:20px}
 #catchCue{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);font:italic 900 26px system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #000;display:none}
 .story p{font-size:16px;line-height:1.6;margin-top:6px}
@@ -681,7 +681,7 @@ function animateBody(e,dt,ctx){
  let lL=s1*1.0*run,lR=-s1*1.0*run,kL=Math.max(0,-Math.cos(ph))*1.35*run+0.05,kR=Math.max(0,Math.cos(ph))*1.35*run+0.05;
  const B=P.ball;
  if(ctx.pre){
-  if(e.role==='OL'||e.role==='DL'){lean=0.75;bodyY=-0.38;lL=lR=-0.9;kL=kR=1.25;aR=-0.35;fR=-0.1;aL=-0.6;fL=-0.9;}
+  if(e.role==='OL'||e.role==='DL'){lean=e.role==='DL'?0.55:0.4;bodyY=-0.32;lL=lR=-0.9;kL=kR=1.25;aR=-0.35;fR=-0.1;aL=-0.6;fL=-0.9;}
   else if(e.role!=='QB'){lean=0.35;bodyY=-0.12;lL=-0.35;lR=-0.15;kL=kR=0.55;aL=aR=-0.3;fL=fR=-0.9;}
   else{aL=aR=-0.6;fL=fR=-1.3;}
  }
@@ -1180,18 +1180,32 @@ function chooseDef(k){
 function userDef(u,dt){
  if(u.shedT>0)u.shedT-=dt;u.dswimCD=(u.dswimCD||0)-dt;
  if(u.blockT>0){
-  u.blockT-=dt*(0.45+career.attrs.pmv/130);
+  u.blockT-=dt*(0.6+career.attrs.pmv/110);
   userControl(u,dt);const s=Math.hypot(u.vx,u.vy),mx=1.4+career.attrs.str*0.012;if(s>mx){u.vx*=mx/s;u.vy*=mx/s;}
   if(u.blockT<=0){u.blocker=null;const ol=P.O.find(o=>o.eng===u);if(ol)ol.eng=null;}
   return;}
  userControl(u,dt);
+ if(u.burstT>0){u.burstT-=dt;const s=Math.hypot(u.vx,u.vy),mx=u.spd*1.25;if(s>0.5&&s<mx){u.vx*=1+dt*3;u.vy*=1+dt*3;}}
 }
-function dSwim(){
- if(!P||P.phase!=='live'||!P.def)return;const u=P.user;if(u.blockT<=0||(u.dswimCD||0)>0)return;u.dswimCD=1.0;
- const a=career.attrs,ch=clamp(0.42+(a.pmv-50)*0.012+(a.str-50)*0.005-(offR()-60)*0.006,0.15,0.85);
- if(Math.random()<ch){u.blockT=0;u.blocker=null;u.shedT=1.4;const ol=P.O.find(o=>o.eng===u);if(ol){ol.eng=null;ol.stun=0.45;ol.down=0.45;}flash(pick(['SWIM MOVE!','RIP MOVE!','SPIN MOVE!']));sfx.juke();}
- else{u.blockT=Math.max(u.blockT,0.35);flash('STONED! TRY AGAIN');}
+const DMOVES={swim:['SWIM MOVE!','pmv','agi',0.9],spin:['SPIN MOVE!','agi','spd',1.1],bull:['BULL RUSH!','str','pmv',1.2]};
+function dMove(k){
+ if(!P||P.phase!=='live'||!P.def)return;const u=P.user;if(u.blockT<=0||(u.dswimCD||0)>0)return;
+ const [name,a1,a2,cd]=DMOVES[k],a=career.attrs;u.dswimCD=cd;
+ const ol=P.O.find(o=>o.eng===u),rep=u.lastMove===k;
+ let ch=0.5+(a[a1]-50)*0.011+(a[a2]-50)*0.005-(offR()-60)*0.005;
+ if(rep)ch-=0.18;else if(u.lastMove)ch+=0.06;
+ u.lastMove=k;ch=clamp(ch,0.2,0.88);
+ if(Math.random()<ch){
+  u.blockT=0;u.blocker=null;u.shedT=1.5;
+  if(ol){ol.eng=null;ol.stun=k==='bull'?1.0:0.5;ol.down=k==='bull'?0.9:k==='spin'?0.3:0.45;}
+  if(k==='spin')u.burstT=1.0;
+  if(k==='bull'&&ol){const d=Math.hypot(ol.x-u.x,ol.y-u.y)||1;ol.x+=(ol.x-u.x)/d*0.8;ol.y+=(ol.y-u.y)/d*0.8;}
+  flash(name);sfx.juke();}
+ else{u.blockT=Math.max(u.blockT,0.3);flash(rep?'HE READ IT! MIX IT UP':'STONED! TRY AGAIN');}
 }
+function dSwim(){dMove('swim');}
+function dSpin(){dMove('spin');}
+function dBull(){dMove('bull');}
 function dBall(){
  if(!P||P.phase!=='live'||!P.def)return;const B=P.ball,u=P.user;if(B.state!=='air')return;if(P.dPress&&P.dPress.rem<=0.5)return;
  if(Math.hypot(B.tx-u.x,B.ty-u.y)>5)return;
@@ -1466,7 +1480,7 @@ function showLegacy(k){const c=slots[k];if(!c)return;showInfo(legacyHtml(c)+`<bu
 /* ================= GAME STATE ================= */
 let G=null,P=null,inGame=false,paused=false,ballMesh,landRing,timeRing;
 const keys={};const input={jx:0,jy:0};
-function defR(){return G.def?G.teamRating+(G.defB||0)+2:G.oppRating+(G.defB||0);}
+function defR(){return G.def?G.teamRating+(G.defB||0)+5:G.oppRating+(G.defB||0);}
 function blockFactor(){return clamp(1+(offR()-defR())*0.025,0.55,1.8);}
 function startGame(){
  const opp=nextOpp();if(opp.bye)return byeWeek();
@@ -1608,7 +1622,7 @@ function setupPlay(play,preview,read,sell,lock){
  const addO=(role,x,y,num)=>{const e=mkEnt('O',role,x,y,oLook,num,role===userRole);P.O.push(e);P.roles[role]=P.roles[role]||e;return e;};
  const addD=(role,x,y,num,u)=>{const e=mkEnt('D',role,x,y,dLook,num,!!u);P.D.push(e);return e;};
  const un=n=>n;
- const ol=[-4,-2,0,2,4].map((x,i)=>addO('OL',x,los-0.9,[72,65,55,61,77][i]));
+ const ol=[-4,-2,0,2,4].map((x,i)=>addO('OL',x,los-1.3,[72,65,55,61,77][i]));
  const qb=addO('QB',0,los-(run?3.5:5),userRole==='QB'?career.num:12);
  const rb=addO('RB',run?0:1.8,los-(run?6.5:5.3),userRole==='RB'?career.num:28);
  const wr1=addO('WR1',-21,los-0.9,userRole==='WR1'?career.num:11);
@@ -1616,7 +1630,7 @@ function setupPlay(play,preview,read,sell,lock){
  const wr3=addO('WR3',-13,los-1.4,17);
  const te=addO('TE',6.2,los-1.1,88);
  const uDL=DEF&&career.pos==='DL',uCB=DEF&&career.pos==='CB';
- const dl=[-5.2,-1.8,1.8,5.2].map((x,i)=>addD('DL',x,los+1.1,uDL&&i===3?career.num:[91,97,93,99][i],uDL&&i===3));
+ const dl=[-5.2,-1.8,1.8,5.2].map((x,i)=>addD('DL',x,los+1.6,uDL&&i===3?career.num:([91,97,93,99][i]===career.num&&DEF?95:[91,97,93,99][i]),uDL&&i===3));
  const box=run?(read||0)*1.5+(sell==='run'?1.2:0):0;const lb=[-5,0,5].map((x,i)=>addD('LB',x,los+5.5-box,[54,52,50][i]));
  const cb=[addD('CB',-21,los+6.5,uCB?career.num:24,uCB),addD('CB',21,los+6.5,21)];
  const sdep=sell==='run'?8.5:13;addD('S',-10,los+sdep,31);addD('S',10,los+sdep,33);P.sDeep=sdep;
@@ -1625,10 +1639,11 @@ function setupPlay(play,preview,read,sell,lock){
  const om={OL:.7,QB:.88,RB:1,WR1:1.03,WR2:1.03,WR3:1.02,TE:.92},dm={DL:.86,LB:.93,CB:1,S:.98};
  P.O.forEach(e=>e.spd=ob*om[e.role]);P.D.forEach(e=>e.spd=db*dm[e.role]);
  if(DEF)P.O.forEach(e=>e.spd*=0.95);
+ P.lookCB=DEF&&career.pos==='CB'&&play.type!=='run'&&Math.random()<0.5;
  P.user.spd=(uDL?5.5:6.1)+career.attrs.spd*(uDL?0.034:0.036);
  const bf=blockFactor();
  [[0,0],[1,1],[3,2],[4,3]].forEach(([o,d])=>{ol[o].eng=dl[d];dl[d].blocker=ol[o];dl[d].blockT=(run?rand(0.7,2.2)*bf*(1-0.55*(read||0))*(sell==='run'?0.8:sell==='pass'?1.3:1):play.screen?rand(0.7,1.1):rand(1.3,3.0)*bf*(sell==='pass'?0.85:1)*(1-0.25*(read||0)));});
- if(uDL&&dl[3].blockT>0)dl[3].blockT=Math.min(dl[3].blockT,rand(0.9,1.7));
+ if(uDL&&dl[3].blockT>0)dl[3].blockT=Math.min(dl[3].blockT,rand(0.7,1.3));
  cb[0].man=wr1;cb[1].man=wr2;lb[0].man=wr3;lb[1].man=rb;lb[2].man=te;
  if(lock){lb[1].spy=true;lb[1].man=null;const sR=P.D.filter(d=>d.role==='S')[1];if(sR)sR.man=rb;}
  P.zone=!lock&&!run&&((read||0)>0.4?(play.cat==='long'?true:play.cat==='quick'?false:Math.random()<0.5):Math.random()<0.45);
@@ -1752,7 +1767,7 @@ function aiQB(e,dt){
  if(P.callBall&&userElig)tgt=u;
  else if(ready){
   if(userElig&&openness(u)>1.9&&(u.y>los-0.5||p.screen)&&(u.ri>=1||p.screen))tgt=u;
-  else if(P.t>2.8||pres<2.0){let bs=-1;for(const r of elig){const o=openness(r)+(r.isUser?2.0:0)+(P.def?Math.random()*2.4+(career.pos==='CB'&&r===P.roles.WR1?1.3:0)-(r.role==='WR3'?0.8:0):0);if(o>bs){bs=o;tgt=r;}}}
+  else if(P.t>2.8||pres<2.0){let bs=-1;for(const r of elig){const o=openness(r)+(r.isUser?2.0:0)+(P.def?Math.random()*2.4+(career.pos==='CB'&&r===P.roles.WR1?(P.lookCB?4.5:0.6):0)-(r.role==='WR3'?0.8:0):0);if(o>bs){bs=o;tgt=r;}}}
  }
  if(tgt)throwBall(e,tgt,0.3+(100-offR())*0.025+(pres<2?0.6:0)+(P.callBall&&openness(tgt)<1.5?0.5:0));
 }
@@ -1970,7 +1985,7 @@ function renderActions(key){
  else if(key==='call'){mk('cb','CALL FOR BALL',callBall);hold('s','SPRINT','sprint');}
  else if(key==='catch'){mk('ca','CATCH',catchPress);hold('s','SPRINT','sprint');}
  else if(key==='live'||key==='dlive'){hold('s','SPRINT','sprint');}
- else if(key==='drush'){mk('j','SWIM MOVE',dSwim);hold('s','SPRINT','sprint');}
+ else if(key==='drush'){mk('j','SWIM',dSwim);mk('sp','SPIN',dSpin);mk('t','BULL',dBull);hold('s','SPRINT','sprint');}
  else if(key==='dball'){mk('ca','PLAY BALL',dBall);hold('s','SPRINT','sprint');}
 }
 function actionKey(){
@@ -2002,7 +2017,7 @@ function renderControls(key){
  else if(key==='run'){title='RUN THE BALL';rows=[[K.move,'Run. Find the gaps'],[K.sprint,'Sprint (uses stamina)'],[K.truck,'Truck: break tackles, but you slow down'],[K.juke,'Juke: quick cut to dodge a tackle'],['SIDELINE','Going out of bounds ends the play']];}
  else if(key==='call'){title='GET OPEN';rows=[[K.move,'Run your yellow route'],[K.sprint,'Sprint to beat your defender'],[K.call,'Call for the ball when you\'re open']];}
  else if(key==='catch'){title='BALL IS COMING TO YOU!';rows=[[K.move,'Get to the green ring'],[K.catch,'CATCH right as the white ring closes on the green one'],[K.sprint,'Sprint to get there in time']];}
- else if(key==='drush'){title='YOU\'RE BLOCKED';rows=[[K.swim,'Swim / rip move to beat your blocker'],[K.move,'Push toward the ball'],[K.sprint,'Sprint once you\'re free']];}
+ else if(key==='drush'){title='YOU\'RE BLOCKED';rows=[[T?'SWIM':'Q / SPACE','Swim move (Pass Rush)'],[T?'SPIN':'E','Spin move: burst of speed (Agility)'],[T?'BULL':'R','Bull rush: knock him back (Strength)'],['TIP','Mix up your moves. Repeat one and he reads it']];}
  else if(key==='dball'){title='BALL IN THE AIR!';rows=[[K.move,'Get to the yellow ring'],[K.pb,'Jump the pass right as the white ring closes'],['PICK','Good timing = interception or breakup']];}
  else if(key==='dlive'){title='DEFENSE';rows=[[K.move,'Chase the ball'],[K.sprint,'Sprint (uses stamina)'],['TACKLE','Run into the ball carrier to tackle']];}
  else if(key==='live'){title='PLAY IS LIVE';rows=[[K.move,'Move'],[K.sprint,'Sprint'],['WATCH','Your teammate has the ball']];}
@@ -2060,7 +2075,7 @@ addEventListener('keydown',e=>{
  if(e.code==='Escape'){paused?closePause():openPause();return;}
  if(paused||!P)return;
  if((e.code==='Enter'||e.code==='Space')&&P.phase==='pre'){snap();return;}
- if(e.code==='Space'&&!e.repeat&&P.phase==='live'&&P.def){defPress();return;}
+ if(P.def&&P.phase==='live'&&!e.repeat){if(e.code==='Space'){defPress();return;}if(e.code==='KeyQ'||e.code==='Digit1'){dSwim();return;}if(e.code==='KeyE'||e.code==='Digit2'){dSpin();return;}if(e.code==='KeyR'||e.code==='Digit3'){dBull();return;}}
  if(e.code==='Space'&&!e.repeat&&P.phase==='live'&&P.ball.state==='air'&&P.ball.target===P.user){spaceLock=true;catchPress();return;}
  if(e.code==='KeyC'||e.code==='KeyQ')doJuke();
  if(e.code==='KeyE')callBall();
