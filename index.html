@@ -69,6 +69,7 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 #banner.on{opacity:1;transform:scale(1)}
 #bT{font-size:clamp(34px,9vw,64px);font-weight:900;font-style:italic;text-shadow:0 4px 0 rgba(0,0,0,.55),0 0 30px rgba(0,0,0,.5)}
 #bS{font-size:17px;font-weight:800;margin-top:6px;text-shadow:0 2px 6px #000}
+#passPop{position:absolute;top:84px;left:50%;transform:translate(-50%,-16px);background:rgba(10,16,30,.9);border:2px solid #ffd166;color:#fff;border-radius:14px;padding:8px 18px;font-size:17px;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:6}#passPop.on{opacity:1;transform:translate(-50%,0)}#passPop.hot{border-color:#ff5a5a;background:rgba(80,10,10,.92)}#passPop b{display:block;font-size:20px;font-weight:900;color:#ffd166}#passPop.hot b{color:#fff}#passPop span{font-size:13px;opacity:.9}
 #flash{position:absolute;top:22%;left:0;right:0;text-align:center;font-size:22px;font-weight:900;font-style:italic;color:#ffd166;text-shadow:0 3px 0 #000;opacity:0;transition:opacity .25s}
 #flash.on{opacity:1}
 #tip{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(8,14,28,.75);padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;text-align:center;max-width:92vw;opacity:.95}
@@ -204,6 +205,7 @@ body:not(.touch) #snapBtn{left:auto;right:20px;transform:none}
   <button id="pauseBtn" onclick="openPause()">❚❚</button>
   <div id="banner"><div id="bT"></div><div id="bS"></div></div>
   <div id="flash"></div>
+  <div id="passPop"></div>
   <div id="tip"></div>
   <div id="ctl"></div>
   <div id="catchCue"></div>
@@ -1870,7 +1872,7 @@ function throwBall(qb,r,accErr){
  const ang=Math.random()*Math.PI*2,m=Math.random()*err;tx+=Math.cos(ang)*m;ty+=Math.sin(ang)*m;
  const dd=Math.hypot(tx-qb.x,ty-qb.y);
  P.ball={state:'air',sx:qb.x,sy:qb.y,tx,ty,t:0,T:dd/spd+0.12,target:r,apex:Math.min(9,0.5+dd*0.16),byUser:qb.isUser};
- P.thrown=true;P.throwT=P.t;P.passTarget=r;qb.throwT=0.4;
+ P.thrown=true;P.throwT=P.t;P.passTarget=r;qb.throwT=0.4;if(P.def)passPop(r);
  if(qb.isUser)G.stats.att++;if(r.isUser)G.stats.tgt++;
  landRing.position.set(tx,0.06,-ty);landRing.visible=true;sfx.throw();
 }
@@ -1971,6 +1973,14 @@ function applyResult(r){
 let bannerTO=null,flashTO=null;
 function banner(t,s,c){$('bT').textContent=t;$('bT').style.color=c;$('bS').textContent=s||'';$('banner').classList.add('on');}
 function hideBanner(){$('banner').classList.remove('on');}
+function passPop(r){
+ const el=$('passPop');if(!el||!P||!P.def)return;const u=P.user;
+ const mine=career.pos==='CB'&&r===P.roles.WR1,dx=r.x-u.x,dy=r.y-u.y,d=Math.round(Math.hypot(dx,dy));
+ const side=Math.abs(dx)<4?'':(dx<0?' to your right':' to your left');   // camera faces the offense, so screen sides are mirrored
+ el.innerHTML=mine?'🚨 <b>THROWN YOUR WAY!</b><span>Get to the yellow ring and jump it</span>'
+  :`🏈 <b>PASS TO #${r.num}</b><span>${d<6?'Right near you!':d+' yds away'+side} · ${dy>4?'downfield':dy<-4?'underneath':'level with you'}</span>`;
+ el.className='on'+(mine?' hot':'');clearTimeout(passPop.t);passPop.t=setTimeout(()=>el.className='',2200);
+}
 function flash(t){const f=$('flash');f.textContent=t;f.classList.add('on');clearTimeout(flashTO);flashTO=setTimeout(()=>f.classList.remove('on'),900);}
 let actKey=null;
 function renderActions(key){
@@ -2233,8 +2243,9 @@ function updateCamera(dt){
  if(P){
   if(P.phase!=='live'&&P.phase!=='dead'){const u=P.user;fx=u.role==='QB'?0:u.x*0.9;fy=P.los+(dirC<0?2:0);}
   else{const B=P.ball,c=carrier(),u=P.user;
-   if(B.state==='air'){if(B.target&&B.target.isUser){fx=u.x*0.6+B.tx*0.4;fy=u.y*0.6+B.ty*0.4;}else{const k=B.t/B.T;fx=B.sx+(B.tx-B.sx)*k;fy=B.sy+(B.ty-B.sy)*k;}}
-   else if(c&&(c===u||P.runPhase)){fx=P.def?c.x*0.7+u.x*0.3:c.x;fy=P.def?c.y*0.7+u.y*0.3:c.y;}else{fx=u.x;fy=u.y;}}
+   if(B.state==='air'&&P.def){fx=u.x;fy=u.y;}
+   else if(B.state==='air'){if(B.target&&B.target.isUser){fx=u.x*0.6+B.tx*0.4;fy=u.y*0.6+B.ty*0.4;}else{const k=B.t/B.T;fx=B.sx+(B.tx-B.sx)*k;fy=B.sy+(B.ty-B.sy)*k;}}
+   else if(c&&(c===u||P.runPhase)){const kc=P.def?(career.pos==='CB'?0.4:0.7):1;fx=c.x*kc+u.x*(1-kc);fy=c.y*kc+u.y*(1-kc);}else{fx=u.x;fy=u.y;}}
  }
  const portrait=innerHeight>innerWidth,far=settings.cam==='far';
  let back=far?16:10.5,h=far?13:7.5,ahead=far?12:9;if(portrait){back+=5;h+=5;}
