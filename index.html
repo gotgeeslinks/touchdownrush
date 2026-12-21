@@ -739,7 +739,7 @@ function newCareer(name,pos,num,hsIdx){
  const b=(k,n)=>attrs[k]=clamp(attrs[k]+n,30,70);
  if(lk.build==='lean'){b('spd',3);b('agi',2);b('str',-3);}else if(lk.build==='power'){b('str',4);b('car',2);b('spd',-3);}
  if(lk.height==='short')b('agi',2);else if(lk.height==='tall'){b('cat',2);b('thp',2);}
- career={v:1,look:lk,name,pos,num,age:14,stage:'HS',year:1,team:Object.assign({},hs,{rating:50}),attrs,sp:3,
+ career={v:1,_ovrFix1:1,look:lk,name,pos,num,age:14,stage:'HS',year:1,team:Object.assign({},hs,{rating:50}),attrs,sp:3,
   season:blankStats(),careerStats:{HS:blankStats(),COL:blankStats(),PRO:blankStats()},
   history:[],awards:[],titles:[],schedule:[],week:0,inPost:false,postRound:0,postList:[],postOpps:[],record:{w:0,l:0},
   money:0,salary:0,contractYears:0,draft:null,lastGame:null,seasonChamp:null,attrStart:null};
@@ -827,6 +827,8 @@ function signedIn(c,msg,pushIt){
  toast(msg);showTitle();
 }
 function repairCareer(c){
+ // one-time fix: players who were dropped to a fixed low OVR on moving up get reset to 60 OVR + 25 skill points
+ if(!c._ovrFix1){c._ovrFix1=1;if((c.stage==='COL'||c.stage==='PRO')&&!c.retired){if(ovr(c)<60)setOvrTo(c,60);c.sp=(c.sp||0)+25;}}
  // fixes saves left between games, e.g. the app closed before the season-end screen
  if(!c.schedule||!c.schedule.length)newSeason();
  if(c.inPost){
@@ -1477,7 +1479,7 @@ function showRecruiting(){
 }
 function commitCollege(name){
  const o=COLLEGES.find(c=>c.name===name),c=career;
- const hsOvr=ovr(c);c.stage='COL';c.year=1;c.team=Object.assign({},o,{rating:TIER_R[o.tier]+3});delete c._offers;setOvrTo(c,15);newSeason();save();
+ const hsOvr=ovr(c);c.stage='COL';c.year=1;c.team=Object.assign({},o,{rating:TIER_R[o.tier]+3});delete c._offers;setOvrTo(c,Math.max(10,hsOvr-15));newSeason();save();
  setFieldColors(o.color,o.color,o.short.toUpperCase(),o.short.toUpperCase());
  showInfo(`<h2>COMMITTED!</h2><div class="card" style="text-align:center"><div class="big" style="font-size:30px;color:${o.alt}">${o.name}</div><div class="stars" style="margin-top:6px">${stars(o.tier)}</div><div class="mt" style="margin-top:8px">You're headed to college. Play well enough and you could declare for the draft after your junior year.</div></div><div class="card" style="text-align:center"><div class="mt">New level, new reality. Everyone here was a star.</div><div class="big" style="font-size:30px;margin:6px 0"><span style="opacity:.5">${hsOvr}</span> → <span class="loss">15 OVR</span></div><div class="mt">You'll grow fast in the offseasons. Train hard and earn the coach's trust.</div></div><button class="btn green" onclick="showHub()">Continue</button>`);
 }
@@ -1497,7 +1499,7 @@ function showDraft(){
  let i=0;const step=()=>{const b=$('draftBox');if(!b)return;b.innerHTML+=`<div style="font-size:${i===2?24:17}px;font-weight:900;margin-top:10px;${i===2?'color:#ffd166':''}">${lines[i]}</div>`;i++;if(i<lines.length)setTimeout(step,1300);else{sfx.cheer();$('draftBtn').innerHTML=`<div class="card" style="text-align:center"><div class="mt">Rookie contract</div><div class="big gold" style="font-size:30px">$${sal.toFixed(1)}M / yr</div></div><div class="card" style="text-align:center"><div class="mt">Welcome to the pros. Grown men, every snap.</div><div class="big" style="font-size:30px;margin:6px 0"><span style="opacity:.5">${c._colOvr}</span> → <span class="loss">30 OVR</span></div><div class="mt">Climb back up, one moment at a time.</div></div><button class="btn green" onclick="showHub()">Start Pro Career</button>`;}};
  setTimeout(step,900);
  c.draft=r?`${ord(r)} round, pick #${pickNo} by the ${team.name}`:`Undrafted, signed by the ${team.name}`;
- const colOvr=ovr(c);c.stage='PRO';c.year=1;c.team=Object.assign({},team,{rating:team.rating+4});c.salary=sal;c.contractYears=4;setOvrTo(c,30);c._colOvr=colOvr;newSeason();save();
+ const colOvr=ovr(c);c.stage='PRO';c.year=1;c.team=Object.assign({},team,{rating:team.rating+4});c.salary=sal;c.contractYears=4;setOvrTo(c,Math.max(10,colOvr-30));c._colOvr=colOvr;newSeason();save();
  setFieldColors(team.color,team.color,team.short.toUpperCase(),team.short.toUpperCase());
 }
 function confirmRetire(){askConfirm('Retire from football? This ends your career.','Retire',retire);}
