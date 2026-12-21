@@ -1227,7 +1227,7 @@ function dBall(){
 function defInt(){
  if(!(P.def&&P.intBy===P.user))return endPlay('int');
  const u=P.user,B=P.ball;
- B.state='held';B.holder=u;P.ret=true;P.retT=0;P.retY=u.y;G.lastRet=null;
+ B.state='held';B.holder=u;P.ret=true;P.retT=0;P.retY=Math.min(u.y,100);G.lastRet=null;
  u.stun=0;u.down=0;u.blockT=0;u.stam=Math.max(u.stam,60);
  P.O.forEach(o=>{o.delay=0.35+Math.random()*0.4;o.tackleCD=0;o.stun=0;});
  {const pp=$('passPop');if(pp)pp.className='';}flash('PICKED OFF! RUN IT BACK!');sfx.catch();
@@ -1250,7 +1250,7 @@ function updateReturn(dt){
  for(const e of all){e.x+=e.vx*dt;e.y+=e.vy*dt;e.x=clamp(e.x,-HALF_W-4,HALF_W+4);e.y=clamp(e.y,-12,112);}
  separate(all);
  if(P.phase!=='live')return;
- const yds=Math.round(P.retY-Math.max(0,u.y));
+ const yds=Math.max(0,Math.round(Math.min(100,P.retY)-Math.max(0,Math.min(100,u.y))));
  if(Math.abs(u.x)>HALF_W){G.lastRet={yds,td:false};return endPlay('int');}
  if(u.y<=0){G.lastRet={yds:Math.round(P.retY),td:true};return endPlay('int');}
  for(const o of P.O){if(o.stun>0||o.delay>0||o.tackleCD>0||o.down>0)continue;
@@ -1766,7 +1766,7 @@ function updateLive(dt){
  separate(all);
  for(const e of P.O){if(!e.isUser)e.x=clamp(e.x,-HALF_W+0.9,HALF_W-0.9);}
  if(B.state==='air'){B.t+=dt;if(B.t>=B.T)resolvePass();}
- if(P.phase!=='live')return;
+ if(P.phase!=='live'||P.ret)return;
  C=carrier();
  if(C){
   if(Math.abs(C.x)>HALF_W)return endPlay('oob',C.y);
@@ -1888,7 +1888,7 @@ function aiDef(d,dt){
    if(d.man&&d.man.route)cover(d,d.man,dt,0.94);else seek(d,clamp((C||qb).x,-8,8),P.los+5,0.7,dt);
    break;
   case 'CB':if(P.zone){zoneDef(d,dt);break;}cover(d,d.man,dt,P.lock?1.08:0.97);break;
-  case 'S':{if(P.def&&career.pos==='CB'&&d.sx<0&&!P.thrown&&p.type!=='run'){const w=P.roles.WR1;if(w&&w.route&&dist(P.user,w)>4.5){cover(d,w,dt,1);break;}}
+  case 'S':{
    if(P.zone){zoneDef(d,dt);break;}if(P.lock&&d.man&&d.man.route){cover(d,d.man,dt,1.02);break;}let deep=null,dy=-1e9;for(const r of P.O){if(!r.route)continue;if(r.y>dy&&Math.abs(r.x-d.sx)<16){dy=r.y;deep=r;}}
    const cheat=P.sell==='run',ty=Math.max(P.los+(cheat?7:11),(deep?deep.y:0)+(cheat?0.5:4)),tx=deep?deep.x*0.7+d.sx*0.3:d.sx;seek(d,tx,ty,0.92,dt);break;}
  }
