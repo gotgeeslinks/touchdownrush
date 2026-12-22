@@ -754,7 +754,7 @@ function newSeason(){
  if(career.roleStage!==st){career.role=0;career.trust=0;career.roleStage=st;}
  career.seniorBump=false;career.seasonEnded=false;career.nextEv=2+Math.round(Math.random());career.seasonBest=null;career.roleStart=null;
  if(st==='HS'&&career.year>=4&&career.role<2){career.role=2;career.trust=Math.max(career.trust||0,25);career.seniorBump=true;}
- career.season=blankStats();career.record={w:0,l:0};career.week=0;career.inPost=false;career.postRound=0;career.postList=[];career.postOpps=[];career.seasonChamp=null;
+ career.season=blankStats();career.record={w:0,l:0};career.jvRecord={w:0,l:0};career.week=0;career.inPost=false;career.postRound=0;career.postList=[];career.postOpps=[];career.seasonChamp=null;
  career.attrStart=Object.assign({},career.attrs);
  if(st==='HS')career.team.rating=Math.round(48+career.year*2+rand(-2,2));
  const pool=shuffle(oppPool(st).filter(t=>t.name!==career.team.name));
@@ -921,7 +921,7 @@ function showHub(){
  const c=career,o=nextOpp(),lg=c.lastGame;
  $('hub').innerHTML=`
  <div class="card"><div class="pl"><div class="jn" style="background:${c.team.color};color:${c.team.alt}">#${c.num}</div><div><div class="nm">${c.name}</div><div class="mt">${c.pos} · ${yearLabel()} · Age ${c.age}</div><div class="mt"><span class="dot" style="background:${c.team.color}"></span>${c.team.name}${c.stage==='COL'?` <span class="stars">${'★'.repeat(c.team.tier)}</span>`:''}</div></div><div class="ovr"><b>${ovr()}</b><span>OVR</span></div></div></div>
- <div class="card"><h3>${c.inPost?'🏆 Postseason':STAGES[c.stage].label+' Season'} · Record ${c.record.w}-${c.record.l}</h3>
+ <div class="card"><h3>${c.inPost?'🏆 Postseason':STAGES[c.stage].label+' Season'} · ${c.stage==='HS'?`Varsity ${c.record.w}-${c.record.l} · JV ${(c.jvRecord||{w:0}).w}-${(c.jvRecord||{l:0}).l}`:`Record ${c.record.w}-${c.record.l}`}</h3>
  ${o.bye?`<div class="next">${nextLabel()}: 😴 BYE WEEK</div><div class="mt">No game this week. Rest up and train.</div>`:`<div class="next">${nextLabel()}: vs ${o.name}${c.stage==='HS'&&c.role<=1?' (JV)':''}</div>`}${o.rival?`<div class="rv" style="margin:2px 0 4px">🔥 RIVALRY GAME vs ${RIVAL}</div>`:''}${o.bye?'':`<div class="mt">Opponent rating ${o.rating-(c.stage==='HS'&&c.role<=1?6:0)} · Your team ${c.team.rating-(c.stage==='HS'&&c.role<=1?6:0)}</div>`}
  ${lg?`<div class="mt" style="margin-top:8px">Last game: <b class="${lg.win?'win':'loss'}">${lg.win?'W':'L'} ${lg.you}-${lg.them}</b> vs ${lg.opp}</div>`:''}</div>
  <div class="card"><h3>Depth Chart</h3><div class="next">${roleName()}</div>${isTop()?`<div class="bar" style="margin:8px 0 6px"><i style="width:${c.trust||0}%;${(c.trust||0)<30?'background:#ff6b6b':''}"></i></div><div class="mt">Coach trust <b>${c.trust||0}/100</b> · You're the starter. Play badly and you can lose the job.</div>`:`<div class="bar" style="margin:8px 0 6px"><i style="width:${c.trust||0}%"></i></div><div class="mt">Coach trust <b>${c.trust||0}/100</b> · Next: <b>${ROLES[c.stage][c.role+1]}</b></div><div class="mt" style="margin-top:4px">${isFull()?'You start JV games. Play well to get called up to varsity.':'Coach puts you in for a few key plays each game. Make them count to move up.'}</div>`}</div>
@@ -947,7 +947,7 @@ function trainUp(k){const c=career,v=c.attrs[k],cost=costFor(v);if(c.sp<cost||v>
 function showStats(){
  const c=career,s=c.season;
  const tot=blankStats();['HS','COL','PRO'].forEach(k=>addStats(tot,c.careerStats[k]));
- const rows=c.history.map(h=>`<tr><td>${h.stage==='HS'?'HS':h.stage==='COL'?'COL':'PRO'} ${h.year}</td><td>${h.w}-${h.l}</td><td>${h.ovr}</td><td style="font-size:11px">${statLine(h.stats,c.pos)}${h.champ?` 🏆`:''}</td></tr>`).join('');
+ const rows=c.history.map(h=>`<tr><td>${h.stage==='HS'?'HS':h.stage==='COL'?'COL':'PRO'} ${h.year}</td><td>${h.w}-${h.l}${h.jv?`<div style="font-size:10px;opacity:.75">JV ${h.jv.w}-${h.jv.l}</div>`:''}</td><td>${h.ovr}</td><td style="font-size:11px">${statLine(h.stats,c.pos)}${h.champ?` 🏆`:''}</td></tr>`).join('');
  $('statsS').innerHTML=`<h2>CAREER</h2>
  <div class="card"><h3>This Season (${s.gp} games)</h3><div>${s.gp?statLine(s,c.pos):'No games yet'}</div></div>
  ${['HS','COL','PRO'].filter(k=>c.careerStats[k].gp).map(k=>`<div class="card"><h3>${STAGES[k].label} Totals (${c.careerStats[k].gp} games)</h3><div>${statLine(c.careerStats[k],c.pos)}</div></div>`).join('')}
@@ -1360,11 +1360,16 @@ function finishGame(you,them,S,opp,simmed,note,trustGain){
  else if(career.stage==='COL'&&isFull())pay=Math.max(0.002,(career.team.tier*1.2+(ovr()-25)*0.12)*0.001)*(win?1.25:1);
  if(pay>0)earn(career,pay);
  addStats(career.season,S);addStats(career.careerStats[career.stage],S);
- if(win)career.record.w++;else career.record.l++;
+ const jvG=career.stage==='HS'&&career.role<=1&&!career.inPost;let jvNote='';
+ if(jvG){const J=career.jvRecord=career.jvRecord||{w:0,l:0};if(win)J.w++;else J.l++;
+  // the varsity plays its own game that week
+  const vw=Math.random()<clamp(0.5+(career.team.rating-opp.rating)*0.03,0.15,0.85);if(vw)career.record.w++;else career.record.l++;
+  jvNote=`<div class="mt" style="margin-top:6px">JV: ${J.w}-${J.l} · Varsity ${vw?'won':'lost'} too, now ${career.record.w}-${career.record.l}</div>`;}
+ else{if(win)career.record.w++;else career.record.l++;}
  const roundName=career.inPost?career.postList[career.postRound]:null;
  let xp=gameXP(S,win);if(simmed)xp*=0.5;
   let sp=Math.max(1,Math.round(xp/90));
- let extra='';
+ let extra=jvNote;
  if(opp.rival&&win){sp+=2;extra+=`<div class="mt" style="margin-top:6px">🔥 Rivalry win bonus: +2</div>`;}
  if(career.stage==='HS'&&career.year===3&&!career.inPost&&career.week===3){career.scoutBonus=win?3:1;extra+=`<div class="mt" style="margin-top:6px">🔎 The Crimson Tech scout ${win?'left impressed. Your recruiting stock went up!':'took notes, but you needed the win.'}</div>`;}
  career.sp+=sp;
@@ -1429,13 +1434,13 @@ function seasonEnd(){
  else{if(fpg>=24)aw.push('League MVP');if(fpg>=20)aw.push('All-Pro');else if(fpg>=15)aw.push('All-Star');}
  const label=yearLabel();
  aw.forEach(a=>c.awards.push(`${a} · ${label}`));
- c.history.push({stage:st,year:c.year,age:c.age,team:c.team.name,w:c.record.w,l:c.record.l,ovr:ovr(),stats:Object.assign({},s),awards:aw,champ:c.seasonChamp});
+ c.history.push({stage:st,year:c.year,age:c.age,team:c.team.name,w:c.record.w,l:c.record.l,jv:c.stage==='HS'&&c.jvRecord&&(c.jvRecord.w+c.jvRecord.l)?Object.assign({},c.jvRecord):null,ovr:ovr(),stats:Object.assign({},s),awards:aw,champ:c.seasonChamp});
  const before=Object.assign({},c.attrs),ch=progress();c.age++;
  const chHtml=POS_ATTRS[c.pos].filter(k=>ch[k]).map(k=>`<span class="tag" style="${ch[k]<0?'border-color:#ff6b6b;color:#ff6b6b;background:rgba(255,107,107,.12)':''}">${ATTR_NAMES[k]} ${ch[k]>0?'+':''}${ch[k]}</span>`).join('');
  save();
  showInfo(`<div class="mt" style="margin-top:5vh;letter-spacing:3px">${label.toUpperCase()}</div>
  <div class="big ${c.seasonChamp?'gold':''}" style="margin:8px 0">${c.seasonChamp?'🏆 '+c.seasonChamp.toUpperCase():'SEASON OVER'}</div>
- <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:900">${c.record.w}-${c.record.l}</div><div class="mt">${c.team.name}</div></div>
+ <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:900">${c.record.w}-${c.record.l}</div><div class="mt">${c.team.name}${c.stage==='HS'?' Varsity':''}</div>${c.stage==='HS'&&c.jvRecord&&(c.jvRecord.w+c.jvRecord.l)?`<div class="mt" style="margin-top:4px">JV: ${c.jvRecord.w}-${c.jvRecord.l}</div>`:''}</div>
  ${recapHtml(c,s,fpg)}
  <div class="card"><h3>Season Stats (${s.gp} games)</h3><div style="font-weight:700">${statLine(s,c.pos)}</div></div>
  ${aw.length?`<div class="card"><h3>Awards</h3>${aw.map(a=>`<span class="tag">🏅 ${a}</span>`).join('')}</div>`:''}
