@@ -715,9 +715,9 @@ function animateBody(e,dt,ctx){
 
 /* ================= CAREER HELPERS ================= */
 function ovr(c){c=c||career;let s=0;for(const k in OVR_W[c.pos])s+=c.attrs[k]*OVR_W[c.pos][k];return Math.round(s);}
-function blankStats(){return {gp:0,cmp:0,att:0,pyd:0,ptd:0,int:0,car:0,ryd:0,rtd:0,rec:0,recyd:0,rectd:0,fum:0,tgt:0,bt:0,tkl:0,sk:0,tfl:0,dint:0,pd:0,ff:0};}
+function blankStats(){return {gp:0,cmp:0,att:0,pyd:0,ptd:0,int:0,car:0,ryd:0,rtd:0,rec:0,recyd:0,rectd:0,fum:0,tgt:0,bt:0,tkl:0,sk:0,tfl:0,dint:0,pd:0,ff:0,dtd:0,retyd:0};}
 function addStats(a,b){for(const k in b)if(typeof b[k]==='number')a[k]=(a[k]||0)+b[k];}
-function fantasy(s){return s.pyd*0.04+s.ptd*4-s.int*2+s.ryd*0.1+s.rtd*6+s.recyd*0.1+s.rectd*6+s.rec*0.5-s.fum*2+(s.tkl||0)*1.5+(s.sk||0)*5+(s.tfl||0)*1.5+(s.dint||0)*8+(s.pd||0)*3+(s.ff||0)*4;}
+function fantasy(s){return s.pyd*0.04+s.ptd*4-s.int*2+s.ryd*0.1+s.rtd*6+s.recyd*0.1+s.rectd*6+s.rec*0.5-s.fum*2+(s.tkl||0)*1.5+(s.sk||0)*5+(s.tfl||0)*1.5+(s.dint||0)*8+(s.pd||0)*3+(s.ff||0)*4+(s.dtd||0)*6+(s.retyd||0)*0.1;}
 const CLASS=['Freshman','Sophomore','Junior','Senior'];
 function yearLabel(c){c=c||career;if(c.stage==='HS')return 'HS '+CLASS[c.year-1];if(c.stage==='COL')return 'College '+CLASS[c.year-1];return 'Pro Year '+c.year;}
 function ord(n){return n+(['th','st','nd','rd'][n]||'th');}
@@ -725,8 +725,8 @@ function abbr(t){return t.abbr||t.short.slice(0,3).toUpperCase();}
 function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n);}
 function statLine(s,pos){
  const parts=[];
- if(pos==='DL'){parts.push(`${s.tkl||0} tackles, ${s.sk||0} sacks`);if(s.tfl)parts.push(`${s.tfl} TFL`);if(s.ff)parts.push(`${s.ff} FF`);if(s.dint)parts.push(`${s.dint} INT`);return parts.join(' · ');}
- if(pos==='CB'){parts.push(`${s.tkl||0} tackles, ${s.dint||0} INT, ${s.pd||0} pass breakups`);if(s.ff)parts.push(`${s.ff} FF`);if(s.sk)parts.push(`${s.sk} sacks`);return parts.join(' · ');}
+ if(pos==='DL'){parts.push(`${s.tkl||0} tackles, ${s.sk||0} sacks`);if(s.tfl)parts.push(`${s.tfl} TFL`);if(s.ff)parts.push(`${s.ff} FF`);if(s.dint)parts.push(`${s.dint} INT`);if(s.dtd)parts.push(`${s.dtd} TD`);return parts.join(' · ');}
+ if(pos==='CB'){parts.push(`${s.tkl||0} tackles, ${s.dint||0} INT, ${s.pd||0} pass breakups`);if(s.retyd)parts.push(`${s.retyd} return yds`);if(s.dtd)parts.push(`${s.dtd} TD`);if(s.ff)parts.push(`${s.ff} FF`);if(s.sk)parts.push(`${s.sk} sacks`);return parts.join(' · ');}
  if(pos==='QB'){parts.push(`${s.cmp}/${s.att}, ${s.pyd} pass yds, ${s.ptd} TD, ${s.int} INT`);if(s.car)parts.push(`${s.car} car, ${s.ryd} rush yds${s.rtd?`, ${s.rtd} TD`:''}`);}
  else if(pos==='RB'){parts.push(`${s.car} car, ${s.ryd} yds, ${s.rtd} TD`);if(s.rec)parts.push(`${s.rec} rec, ${s.recyd} yds${s.rectd?`, ${s.rectd} TD`:''}`);}
  else {parts.push(`${s.rec} rec, ${s.recyd} yds, ${s.rectd} TD`);if(s.car)parts.push(`${s.car} rush, ${s.ryd} yds${s.rtd?`, ${s.rtd} TD`:''}`);}
@@ -1093,9 +1093,9 @@ function showStory(b){
 function storyPick(i){const b=window._storyB;if(!b)return;window._storyB=null;const ch=b.choices[i],fx=ch.fx(career);save();
  showInfo(`<h2>${b.title}</h2><div class="card story" style="text-align:center"><p>${ch.res}</p><div class="tag" style="margin-top:10px">${fx}</div></div><button class="btn green" onclick="showHub()">Continue</button>`);}
 function headline(S,win,opp,you,them){
- const n=escH(career.name),tds=S.ptd+S.rtd+S.rectd,yds=S.pyd+S.ryd+S.recyd,me=career.team.short,os=opp.short;
+ const n=escH(career.name),tds=S.ptd+S.rtd+S.rectd+(S.dtd||0),yds=S.pyd+S.ryd+S.recyd,me=career.team.short,os=opp.short;
  if(opp.rival)return win?`${n} wins the rivalry as the ${me} take down ${RIVAL} and the ${os}`:`${RIVAL} gets bragging rights as the ${os} beat ${n} and the ${me}`;
- if(isDefPos(career.pos)){if((S.dint||0)>=1)return `${n} picks off ${S.dint>1?S.dint+' passes':'a pass'} as the ${me} ${win?'beat':'fall to'} the ${os}`;if((S.sk||0)>=2)return `${n} racks up ${S.sk} sacks in a ${you}-${them} ${win?'win':'loss'} over the ${os}`;if((S.tkl||0)>=8)return `${n} makes ${S.tkl} tackles against the ${os}`;}
+ if(isDefPos(career.pos)){if((S.dtd||0)>=1)return `${n} takes it to the house! Pick six as the ${me} ${win?'beat':'fall to'} the ${os}`;if((S.dint||0)>=1)return `${n} picks off ${S.dint>1?S.dint+' passes':'a pass'} as the ${me} ${win?'beat':'fall to'} the ${os}`;if((S.sk||0)>=2)return `${n} racks up ${S.sk} sacks in a ${you}-${them} ${win?'win':'loss'} over the ${os}`;if((S.tkl||0)>=8)return `${n} makes ${S.tkl} tackles against the ${os}`;}
  if(S.int>=2)return `Rough night: ${n} throws ${S.int} picks in ${win?'an ugly win':'a loss'} to the ${os}`;
  if(S.fum)return `${n} fumble ${win?"doesn't cost":'hurts'} the ${me} against the ${os}`;
  if(tds>=3)return `${n} scores ${tds} touchdowns in a ${you}-${them} ${win?'win':'loss'} over the ${os}`;
@@ -1352,7 +1352,7 @@ function advance(win){
  else{if(!win)over=true;else{career.postRound++;if(career.postRound>=career.postList.length){over=true;const t=career.postList[career.postList.length-1];career.seasonChamp=t;career.titles.push(`${t} · ${yearLabel()}`);}}}
  return over;
 }
-function gameXP(S,win){return Math.max(25,20+S.pyd*0.6+S.ptd*35-S.int*25+S.ryd+S.rtd*40+S.rec*6+S.recyd+S.rectd*40-S.fum*25+(S.bt||0)*8+(S.tkl||0)*9+(S.sk||0)*40+(S.tfl||0)*10+(S.dint||0)*45+(S.pd||0)*15+(S.ff||0)*30+(win?60:15));}
+function gameXP(S,win){return Math.max(25,20+S.pyd*0.6+S.ptd*35-S.int*25+S.ryd+S.rtd*40+S.rec*6+S.recyd+S.rectd*40-S.fum*25+(S.bt||0)*8+(S.tkl||0)*9+(S.sk||0)*40+(S.tfl||0)*10+(S.dint||0)*45+(S.pd||0)*15+(S.ff||0)*30+(S.dtd||0)*50+(S.retyd||0)+(win?60:15));}
 function finishGame(you,them,S,opp,simmed,note,trustGain){
  const win=you>them;S.gp=1;
  ensureCash(career);let pay=0;
@@ -1975,7 +1975,7 @@ function computeResult(kind,y,extra){
  if(P.caught&&P.passTarget&&P.passTarget.isUser){S.rec++;S.recyd+=gain;if(kind==='td')S.rectd++;}
  if(c===u&&!P.caught&&kind!=='sack'&&['tackle','oob','td','fumble','safety'].includes(kind)){S.car++;S.ryd+=gain;if(kind==='td')S.rtd++;}
  if(kind==='fumble'&&c===u)S.fum++;
- if(P.def){if(P.tackler===u&&['tackle','sack','fumble','safety'].includes(kind)){S.tkl++;if(kind==='sack')S.sk++;else if(gain<0)S.tfl++;if(kind==='fumble')S.ff++;}if(kind==='int'&&P.intBy===u)S.dint++;if(kind==='inc'&&extra==='defended'&&P.pdBy===u)S.pd++;}
+ if(P.def){if(P.tackler===u&&['tackle','sack','fumble','safety'].includes(kind)){S.tkl++;if(kind==='sack')S.sk++;else if(gain<0)S.tfl++;if(kind==='fumble')S.ff++;}if(kind==='int'&&P.intBy===u){S.dint++;if(P.ret&&G.lastRet){S.retyd=(S.retyd||0)+G.lastRet.yds;if(G.lastRet.td)S.dtd=(S.dtd||0)+1;}}if(kind==='inc'&&extra==='defended'&&P.pdBy===u)S.pd++;}
  switch(kind){
   case 'td':r.title='TOUCHDOWN!';r.color='#ffd23f';r.sub=`${gain}-yard ${P.caught?'catch':'run'}`;break;
   case 'inc':r.title=extra==='drop'?'DROPPED!':extra==='defended'?'BROKEN UP':'INCOMPLETE';r.color='#cbd5e1';if(extra==='drop'&&P.catchMiss)r.sub=touchMode?'Tap CATCH as the rings line up':'Press SPACE as the white ring closes';break;
