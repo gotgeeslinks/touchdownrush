@@ -143,6 +143,7 @@ th{opacity:.6;font-size:11px;text-transform:uppercase;letter-spacing:1px}
 .chip.sel{border-color:#ffd166;background:rgba(255,209,102,.15)}
 .fx{font-size:11px;opacity:.7;margin-top:2px}
 #ctl{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:290px;background:rgba(8,14,28,.86);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;font-size:13px;pointer-events:none;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#ctl .ctlT{float:right;pointer-events:auto;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;font-size:11px;font-weight:800;padding:3px 8px;cursor:pointer;margin:-2px -4px 4px 6px}#ctl.mini{width:auto;min-width:150px;padding:6px 10px}#ctl.mini .ct{margin:0}
 #ctl.on{display:block}
 #ctl .ct{font-size:10px;font-weight:900;letter-spacing:2px;color:#ffd166;margin-bottom:6px}
 #ctl .r{display:flex;gap:8px;align-items:flex-start;margin:5px 0;line-height:1.3}
@@ -2068,6 +2069,7 @@ function doJuke(){if(!P||P.phase!=='live')return;const u=P.user;if(carrier()!==u
 function catchPress(){if(!P||P.phase!=='live')return;if(P.ret)return;if(defPress())return;const B=P.ball;if(B.state!=='air'||B.target!==P.user)return;if(P.catchPress&&P.catchPress.rem<=0.45)return;const rem=B.T-B.t;P.catchPress={rem};flash(rem<=0.22?'PERFECT TIMING!':rem<=0.45?'GOOD TIMING':'TOO EARLY! TRY AGAIN');if(rem<=0.45)sfx.catch();}
 const touchMode=!matchMedia('(pointer:fine)').matches;
 if(touchMode)document.body.classList.add('touch');
+function toggleCtl(e){if(e){e.stopPropagation();e.preventDefault();}settings.hideCtl=!settings.hideCtl;saveSettings();if(G&&G.ctlKey)renderControls(G.ctlKey);}
 function renderControls(key){
  const el=$('ctl');
  const T=touchMode;
@@ -2087,7 +2089,10 @@ function renderControls(key){
  else if(key==='live'){title='PLAY IS LIVE';rows=[[K.move,'Move'],[K.sprint,'Sprint'],['WATCH','Your teammate has the ball']];}
  if(!title){el.classList.remove('on');return;}
  const showSt=key!=='snap';
- el.innerHTML=`<div class="ct">${title}</div>${rows.map(r=>`<div class="r"><kbd>${r[0]}</kbd><span>${r[1]}</span></div>`).join('')}${showSt?'<div class="st"><i id="stamBar"></i></div><div class="sl">STAMINA</div>':''}`;
+ const hid=!!settings.hideCtl,tb=`<button class="ctlT" onclick="toggleCtl(event)">${hid?'❔ Show':'✕ Hide'}${touchMode?'':' (H)'}</button>`;
+ el.classList.toggle('mini',hid);
+ el.innerHTML=hid?`${tb}<div class="ct">${title}</div>${showSt?'<div class="st"><i id="stamBar"></i></div>':''}`:`${tb}<div class="ct">${title}</div>${rows.map(r=>`<div class="r"><kbd>${r[0]}</kbd><span>${r[1]}</span></div>`).join('')}${showSt?'<div class="st"><i id="stamBar"></i></div><div class="sl">STAMINA</div>':''}`;
+ G&&(G.ctlKey=key);
  el.classList.add('on');
 }
 function updateCatchCue(){
@@ -2141,6 +2146,7 @@ addEventListener('keydown',e=>{
  if((e.code==='Enter'||e.code==='Space')&&P.phase==='pre'){snap();return;}
  if(P.def&&!P.ret&&P.phase==='live'&&!e.repeat){if(e.code==='Space'){defPress();return;}if(e.code==='KeyQ'||e.code==='Digit1'){dSwim();return;}if(e.code==='KeyE'||e.code==='Digit2'){dSpin();return;}if(e.code==='KeyR'||e.code==='Digit3'){dBull();return;}}
  if(e.code==='Space'&&!e.repeat&&P.phase==='live'&&P.ball.state==='air'&&P.ball.target===P.user){spaceLock=true;catchPress();return;}
+ if(e.code==='KeyH'&&!e.repeat){toggleCtl();return;}
  if(e.code==='KeyC'||e.code==='KeyQ')doJuke();
  if(e.code==='KeyE')callBall();
  if(e.code==='KeyF')catchPress();
