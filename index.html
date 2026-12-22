@@ -927,7 +927,7 @@ function showHub(){
  <div class="card"><h3>Depth Chart</h3><div class="next">${roleName()}</div>${isTop()?`<div class="bar" style="margin:8px 0 6px"><i style="width:${c.trust||0}%;${(c.trust||0)<30?'background:#ff6b6b':''}"></i></div><div class="mt">Coach trust <b>${c.trust||0}/100</b> · You're the starter. Play badly and you can lose the job.</div>`:`<div class="bar" style="margin:8px 0 6px"><i style="width:${c.trust||0}%"></i></div><div class="mt">Coach trust <b>${c.trust||0}/100</b> · Next: <b>${ROLES[c.stage][c.role+1]}</b></div><div class="mt" style="margin-top:4px">${isFull()?'You start JV games. Play well to get called up to varsity.':'Coach puts you in for a few key plays each game. Make them count to move up.'}</div>`}</div>
  ${o.bye?`<button class="btn green" onclick="byeWeek()">😴 Take the Bye Week</button>`:`<button class="btn green" onclick="startGame()">🏈 Play Game</button>`}
  <div class="row">${o.bye?'':`<button class="btn alt small" style="min-width:122px" onclick="simGame()">⏩ Sim Game</button>`}<button class="btn alt small" style="min-width:122px" onclick="showTrain()">💪 Training${c.sp?`<span class="spb">${c.sp}</span>`:''}</button></div>
- <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showStats()">📊 Career</button><button class="btn alt small" style="min-width:122px" onclick="showLookEditor(true)">👕 My Look</button></div>
+ <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showStats()">📊 Career</button><button class="btn alt small" style="min-width:122px" onclick="showTeam()">🏈 Team</button><button class="btn alt small" style="min-width:122px" onclick="showLookEditor(true)">👕 My Look</button></div>
  <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showStore()">💰 Store <span style="opacity:.75">${fmtMoney((ensureCash(c),c.cash))}</span></button><button class="btn alt small" style="min-width:122px" onclick="showSettings('hub')">⚙️ Settings</button></div>
  ${c.stage==='PRO'?`<div class="card" style="text-align:center"><div class="mt">Contract: <b class="gold">$${c.salary.toFixed(1)}M</b>/yr · Career earnings <b class="gold">${fmtMoney(c.money)}</b> · Rings: <b class="gold">${c.titles.filter(t=>t.includes('Rush Bowl')).length}</b></div>${lifestyleRow(c)}</div>`:''}
  <div class="row"><button class="btn alt small" style="min-width:122px" onclick="showTitle()">Main Menu</button><button class="btn alt small" style="min-width:122px" onclick="goHub()">🎮 My Games</button></div>
@@ -944,6 +944,66 @@ function showTrain(){
  showScreen('train');
 }
 function trainUp(k){const c=career,v=c.attrs[k],cost=costFor(v);if(c.sp<cost||v>=99)return;c.sp-=cost;c.attrs[k]++;save();const st=$('train').scrollTop;showTrain();$('train').scrollTop=st;}
+/* ================= TEAM STATS ================= */
+const TN_F=['Jalen','Marcus','Tyler','Devon','Caleb','Isaiah','Brody','Mason','Trey','Jordan','Malik','Austin','Cole','Darius','Logan','Xavier','Bryce','Andre','Gavin','Terrell','Chase','Nico','Ethan','Jamal','Carter','Dante','Hunter','Kobe'];
+const TN_L=['Johnson','Williams','Carter','Brooks','Hayes','Mitchell','Reed','Coleman','Bryant','Foster','Turner','Ward','Simmons','Price','Jenkins','Bennett','Harris','Lewis','Walker','Greene','Porter','Hughes','Grant','Fields','Owens','Booker'];
+const TEAM_SLOTS=[['QB','QB'],['RB','RB'],['WR','WR'],['WR2','WR'],['TE','WR'],['DL','DL'],['DL2','DL'],['LB','DL'],['CB','CB'],['S','CB']];
+function ensureTeamStats(c){
+ c=c||career;
+ if(!c.teamStats||c.teamStats.key!==c.stage+c.year+c.team.name){
+  const used=new Set([c.name]);const nm=()=>{let n;do{n=pick(TN_F)+' '+pick(TN_L);}while(used.has(n));used.add(n);return n;};
+  c.teamStats={key:c.stage+c.year+c.team.name,gp:0,pf:0,pa:0,streak:0,last:[],jv:{gp:0,pf:0,pa:0},players:TEAM_SLOTS.map(([slot,fmt])=>({slot,fmt,name:nm(),s:blankStats()}))};
+ }
+ return c.teamStats;
+}
+function simMate(p,pts,starter){
+ const S=blankStats(),k=clamp(pts/28,0.3,1.8)*(starter?1:0.3),r=rand;
+ const pos=p.slot.replace(/\d/,'');S.gp=1;
+ if(pos==='QB'){S.att=Math.round(r(22,36)*(starter?1:0.25));S.cmp=Math.round(S.att*r(.52,.7));S.pyd=Math.round(S.cmp*r(9,13));S.ptd=Math.round(r(0,2.4)*k);S.int=Math.random()<0.4?Math.round(r(0,1.6)):0;S.car=Math.round(r(1,5));S.ryd=Math.round(S.car*r(1,5));}
+ else if(pos==='RB'){S.car=Math.round(r(10,22)*(starter?1:0.3));S.ryd=Math.round(S.car*r(3,5.4));S.rtd=Math.round(r(0,1.6)*k);S.rec=Math.round(r(0,3));S.recyd=Math.round(S.rec*r(5,9));}
+ else if(pos==='WR'||pos==='TE'){S.rec=Math.round(r(pos==='TE'?1:2,pos==='TE'?5:8)*(starter?1:0.35));S.tgt=S.rec+Math.round(r(1,4));S.recyd=Math.round(S.rec*r(9,15));S.rectd=Math.round(r(0,1.2)*k);}
+ else if(pos==='DL'){S.tkl=Math.round(r(1,5));S.sk=Math.random()<0.35?Math.round(r(1,2)):0;S.tfl=Math.random()<0.35?1:0;S.ff=Math.random()<0.05?1:0;}
+ else if(pos==='LB'){S.tkl=Math.round(r(4,10));S.sk=Math.random()<0.15?1:0;S.tfl=Math.random()<0.3?1:0;}
+ else if(pos==='CB'||pos==='S'){S.tkl=Math.round(r(2,7));S.pd=Math.round(r(0,2.4));S.dint=Math.random()<0.15?1:0;}
+ return S;
+}
+function teamGame(you,them,jvG,vw){
+ const T=ensureTeamStats();
+ if(jvG){T.jv.gp++;T.jv.pf+=you;T.jv.pa+=them;
+  // varsity score for that week
+  const a=Math.round(rand(10,38)),b=Math.max(0,a-Math.round(rand(1,17)));you=vw?a:b;them=vw?b:a;}
+ const win=you>them;T.gp++;T.pf+=you;T.pa+=them;T.last.push(`${win?'W':'L'} ${you}-${them}`);if(T.last.length>5)T.last.shift();
+ T.streak=win?(T.streak>0?T.streak+1:1):(T.streak<0?T.streak-1:-1);
+ const userStarts=!jvG&&isFull(),myPos=career.pos;
+ for(const p of T.players){const pos=p.slot.replace(/\d/,'');
+  const sameAsMe=pos===myPos&&!/\d/.test(p.slot);
+  addStats(p.s,simMate(p,you,!(sameAsMe&&userStarts)));}
+}
+function showTeam(){
+ const c=career,T=ensureTeamStats(c),gp=Math.max(1,T.gp);
+ const me={name:c.name+' (You)',fmt:c.pos,s:c.season,slot:c.pos,me:true};
+ const rows=[me,...T.players].sort((a,b)=>TEAM_SLOTS.findIndex(x=>x[0]===a.slot)-TEAM_SLOTS.findIndex(x=>x[0]===b.slot));
+ const posLbl=sl=>sl.replace(/\d/,'');
+ const lead=(f,lbl)=>{let best=null,bv=-1;for(const r of rows){const v=f(r.s)||0;if(v>bv){bv=v;best=r;}}return bv>0?`<div class="r" style="display:flex;justify-content:space-between;padding:4px 0"><span>${lbl}</span><b>${escH(best.name)} · ${bv}</b></div>`:'';};
+ $('statsS').innerHTML=`<h2>TEAM</h2>
+ <div class="card" style="text-align:center"><div style="font-weight:900;font-size:20px;color:${c.team.color}">${escH(c.team.name)}</div>
+  <div style="font-size:30px;font-weight:900;margin:4px 0">${c.record.w}-${c.record.l}</div>
+  <div class="mt">${c.stage==='HS'?'Varsity':STAGES[c.stage].label} · Team rating ${c.team.rating}${T.streak?` · ${T.streak>0?'🔥 W':'❄️ L'}${Math.abs(T.streak)} streak`:''}</div>
+  ${c.stage==='HS'&&c.jvRecord&&(c.jvRecord.w+c.jvRecord.l)?`<div class="mt" style="margin-top:4px">JV: ${c.jvRecord.w}-${c.jvRecord.l} · ${T.jv.pf} pts for, ${T.jv.pa} against</div>`:''}</div>
+ <div class="card"><h3>Scoring</h3><div style="display:flex;gap:10px;text-align:center">
+  <div style="flex:1"><div style="font-size:22px;font-weight:900">${T.pf}</div><div class="mt">Points for</div></div>
+  <div style="flex:1"><div style="font-size:22px;font-weight:900">${T.pa}</div><div class="mt">Points against</div></div>
+  <div style="flex:1"><div style="font-size:22px;font-weight:900">${(T.pf/gp).toFixed(1)}–${(T.pa/gp).toFixed(1)}</div><div class="mt">Avg score</div></div></div>
+  ${T.last.length?`<div class="mt" style="margin-top:8px">Last games: ${T.last.map(x=>`<span class="tag" style="${x[0]==='L'?'color:#ff6b6b;border-color:#ff6b6b':''}">${x}</span>`).join(' ')}</div>`:''}</div>
+ <div class="card"><h3>Team Leaders</h3>
+  ${lead(s=>s.pyd,'Passing yds')}${lead(s=>s.ryd,'Rushing yds')}${lead(s=>s.recyd,'Receiving yds')}${lead(s=>(s.ptd||0)+(s.rtd||0)+(s.rectd||0)+(s.dtd||0),'Touchdowns')}${lead(s=>s.tkl,'Tackles')}${lead(s=>s.sk,'Sacks')}${lead(s=>s.dint,'Interceptions')}
+  ${T.gp?'':'<div class="mt">No games yet this season.</div>'}</div>
+ <div class="card"><h3>Roster Stats</h3><table><tr><th>Pos</th><th>Player</th><th>Stats</th></tr>
+  ${rows.map(r=>`<tr${r.me?' style="background:rgba(255,209,102,.12)"':''}><td>${posLbl(r.slot)}</td><td>${escH(r.name)}</td><td style="font-size:11px">${r.s.gp?statLine(r.s,r.fmt):'—'}</td></tr>`).join('')}</table></div>
+ <button class="btn" onclick="showHub()">Back</button>`;
+ showScreen('statsS');
+}
+
 function showStats(){
  const c=career,s=c.season;
  const tot=blankStats();['HS','COL','PRO'].forEach(k=>addStats(tot,c.careerStats[k]));
@@ -1364,8 +1424,9 @@ function finishGame(you,them,S,opp,simmed,note,trustGain){
  if(jvG){const J=career.jvRecord=career.jvRecord||{w:0,l:0};if(win)J.w++;else J.l++;
   // the varsity plays its own game that week
   const vw=Math.random()<clamp(0.5+(career.team.rating-opp.rating)*0.03,0.15,0.85);if(vw)career.record.w++;else career.record.l++;
+  teamGame(you,them,true,vw);
   jvNote=`<div class="mt" style="margin-top:6px">JV: ${J.w}-${J.l} · Varsity ${vw?'won':'lost'} too, now ${career.record.w}-${career.record.l}</div>`;}
- else{if(win)career.record.w++;else career.record.l++;}
+ else{if(win)career.record.w++;else career.record.l++;teamGame(you,them,false);}
  const roundName=career.inPost?career.postList[career.postRound]:null;
  let xp=gameXP(S,win);if(simmed)xp*=0.5;
   let sp=Math.max(1,Math.round(xp/90));
